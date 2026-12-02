@@ -16,6 +16,8 @@ export const recipeList = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     description: text("description"),
+    // A doodle pastel key ("pink", "sky"...). Null = the app picks one by position.
+    color: text("color"),
     visibility: text("visibility").notNull().default("private"),
     shareId: text("share_id").unique(),
     createdAt: timestamp("created_at").notNull().defaultNow(),

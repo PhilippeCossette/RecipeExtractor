@@ -5,7 +5,24 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 
 export default defineConfig({
-  server: { port: 3001 }, // the recipe API runs on 3000
+  server: {
+    port: 3001,
+    host: true,
+    allowedHosts: [".devtunnels.ms"],
+    proxy: {
+      // Better Auth: keep the path as-is (backend expects /api/auth/...)
+      "/api/auth": {
+        target: "http://localhost:3000",
+        changeOrigin: true,
+      },
+      // Other API calls: /api/extract -> /extract on the backend
+      "/api": {
+        target: "http://localhost:3000",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ""),
+      },
+    },
+  },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) }, // "@/components/ui/button" (shadcn)
   },

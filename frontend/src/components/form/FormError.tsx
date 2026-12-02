@@ -10,9 +10,11 @@ export function FormError() {
   return (
     <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
       {(error) => {
-        const messages = errorMessages(typeof error === "string" ? [error] : []);
+        const messages = errorMessages(
+          typeof error === "string" ? [error] : [],
+        );
         return messages.length ? (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive  text-sm">
             {messages.join(", ")}
           </p>
         ) : null;

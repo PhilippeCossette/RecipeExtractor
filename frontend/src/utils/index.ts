@@ -6,4 +6,5 @@ export { formatMinutes } from "./formatMinutes";
 export { formatUsd } from "./formatUsd";
 export { groupBySection } from "./groupBySection";
 export { normalizeUrlInput } from "./normalizeUrlInput";
+export { recipesLabel } from "./recipesLabel";
 export { unsafeLinkReason } from "./unsafeLinkReason";

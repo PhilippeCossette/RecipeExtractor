@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { BackButton } from "@/components/BackButton";
 import { AddToListDialog } from "@/components/lists/AddToListDialog";
 import { RecipeResult } from "@/components/RecipeResult";
 import { Badge } from "@/components/ui/badge";
@@ -23,9 +24,8 @@ function SavedRecipePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/recipes" className="text-muted-foreground text-sm hover:underline">
-        ← Saved recipes
-      </Link>
+      {/* Back to wherever it was opened from (a list, saved recipes...), or saved recipes */}
+      <BackButton to="/recipes" history />
       {already ? (
         <p role="status" className="bg-muted rounded-md px-3 py-2 text-sm">
           You already saved this recipe, so here it is.

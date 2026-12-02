@@ -1,0 +1,1 @@
+ALTER TABLE "recipe_list" ADD COLUMN "color" text;

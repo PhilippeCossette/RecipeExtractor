@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "../../db/index.js";
+import { recipeSummaryFields } from "../recipes/recipeSummaryFields.js";
 import { getListIfAllowed, listPermissions } from "./listAccess.js";
 
 /**
@@ -18,6 +19,7 @@ export async function getList(userId, listId) {
       sourceUrl: recipe.sourceUrl,
       siteName: recipe.siteName,
       image: recipe.image,
+      ...recipeSummaryFields(), // yield, ingredientsCount, timesMinutes: same card as /recipes
       createdAt: recipe.createdAt,
       addedAt: recipeListItem.addedAt,
     })

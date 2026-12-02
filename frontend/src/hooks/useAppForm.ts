@@ -1,4 +1,5 @@
 import { createFormHook } from "@tanstack/react-form";
+import { ColorField } from "@/components/form/ColorField";
 import { FormError } from "@/components/form/FormError";
 import { SelectField } from "@/components/form/SelectField";
 import { SubmitButton } from "@/components/form/SubmitButton";
@@ -15,6 +16,6 @@ import { fieldContext, formContext } from "@/components/form/formContext";
 export const { useAppForm, withForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextField, SelectField },
+  fieldComponents: { TextField, SelectField, ColorField },
   formComponents: { SubmitButton, FormError },
 });

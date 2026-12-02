@@ -4,6 +4,8 @@ export type RecipeList = {
   name: string;
   description: string | null;
   visibility: "private" | string; // only "private" today; sharing will add more
+  /** A doodle pastel key ("pink", "sky"...), or null to use the colour for its position. */
+  color: string | null;
   createdAt: string;
   updatedAt: string;
   recipeCount: number;
@@ -19,6 +21,9 @@ export type RecipeListDetail = Omit<RecipeList, "recipeCount" | "coverImage"> & 
     sourceUrl: string | null;
     siteName: string | null;
     image: string | null;
+    yield: string | null;
+    ingredientsCount: number;
+    timesMinutes: { prep: number | null; cook: number | null; total: number | null };
     createdAt: string;
     addedAt: string;
   }[];

@@ -17,6 +17,7 @@ export async function getMyLists(userId) {
       name: recipeList.name,
       description: recipeList.description,
       visibility: recipeList.visibility,
+      color: recipeList.color,
       createdAt: recipeList.createdAt,
       updatedAt: recipeList.updatedAt,
       recipeCount: sql`(select count(*)::int from recipe_list_item i where i.list_id = ${LIST_ID})`.mapWith(Number),

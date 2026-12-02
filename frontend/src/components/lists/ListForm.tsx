@@ -1,25 +1,38 @@
+import { useState } from "react";
 import { useAppForm } from "@/hooks/useAppForm";
 import { ListFormSchema, type ListFormValues } from "@/validators/list.validator";
+import { randomListColor } from "./listColors";
 
 type Props = {
   initial?: Partial<ListFormValues>;
   submitLabel: string;
   /** Save the list. Throw to show the error in the form (e.g. "You already have a list called Quick"). */
-  onSave: (values: { name: string; description: string | null }) => Promise<unknown>;
+  onSave: (values: { name: string; description: string | null; color: string }) => Promise<unknown>;
   /** After a successful save. */
   onDone?: () => void;
-  compact?: boolean; // name only (no description), for the "new list" box in the add-to-list popup
+  compact?: boolean; // name + colour only (no description), for the "new list" box in the add-to-list popup
 };
 
-/** Create or edit a list: name (+ description). TanStack Form + zod; API errors show as the form error. */
+/** Create or edit a list: name, colour (+ description). TanStack Form + zod; API errors show as the form error. */
 export function ListForm({ initial, submitLabel, onSave, onDone, compact }: Props) {
+  // A new list starts on a random pastel so they don't all look the same.
+  const [startColor] = useState(() => initial?.color ?? randomListColor());
+
   const form = useAppForm({
-    defaultValues: { name: initial?.name ?? "", description: initial?.description ?? "" },
+    defaultValues: {
+      name: initial?.name ?? "",
+      description: initial?.description ?? "",
+      color: startColor,
+    } as ListFormValues,
     validators: {
       onSubmit: ListFormSchema,
       onSubmitAsync: async ({ value }) => {
         try {
-          await onSave({ name: value.name.trim(), description: value.description.trim() || null });
+          await onSave({
+            name: value.name.trim(),
+            description: value.description.trim() || null,
+            color: value.color,
+          });
           return undefined;
         } catch (err) {
           return err instanceof Error ? err.message : "Couldn't save the list.";
@@ -27,7 +40,7 @@ export function ListForm({ initial, submitLabel, onSave, onDone, compact }: Prop
       },
     },
     onSubmit: ({ formApi }) => {
-      if (!initial) formApi.reset(); // ready for the next new list
+      if (!initial) formApi.reset({ name: "", description: "", color: randomListColor() }); // ready for the next new list
       onDone?.();
     },
   });
@@ -42,26 +55,38 @@ export function ListForm({ initial, submitLabel, onSave, onDone, compact }: Prop
         form.handleSubmit();
       }}
     >
-      <div className={compact ? "flex items-start gap-2" : "flex flex-col gap-3"}>
-        <form.AppField name="name">
-          {(field) => (
-            <field.TextField
-              label="List name"
-              hideLabel={compact}
-              placeholder="e.g. Asian, Quick, Desserts"
-              autoComplete="off"
-              className={compact ? "flex flex-1 flex-col gap-1" : undefined}
-            />
-          )}
-        </form.AppField>
+      <div className={compact ? "flex flex-col gap-2" : "flex flex-col gap-3"}>
+        <div className={compact ? "flex items-start gap-2" : "flex flex-col gap-3"}>
+          <form.AppField name="name">
+            {(field) => (
+              <field.TextField
+                label="List name"
+                hideLabel={compact}
+                placeholder="e.g. Asian, Quick, Desserts"
+                autoComplete="off"
+                className={compact ? "flex flex-1 flex-col gap-1" : undefined}
+              />
+            )}
+          </form.AppField>
+          {compact ? (
+            <form.AppForm>
+              <form.SubmitButton label={submitLabel} pendingLabel="Saving..." />
+            </form.AppForm>
+          ) : null}
+        </div>
         {compact ? null : (
           <form.AppField name="description">
             {(field) => <field.TextField label="Description (optional)" autoComplete="off" />}
           </form.AppField>
         )}
-        <form.AppForm>
-          <form.SubmitButton label={submitLabel} pendingLabel="Saving..." className={compact ? undefined : "self-start"} />
-        </form.AppForm>
+        <form.AppField name="color">
+          {(field) => <field.ColorField label="Colour" hideLabel={compact} />}
+        </form.AppField>
+        {compact ? null : (
+          <form.AppForm>
+            <form.SubmitButton label={submitLabel} pendingLabel="Saving..." className="self-start" />
+          </form.AppForm>
+        )}
       </div>
       <form.AppForm>
         <form.FormError />
