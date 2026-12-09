@@ -65,6 +65,8 @@ const buttonVariants = cva(
         "icon-xs": "size-7 rounded-md [&_svg:not([class*='size-'])]:size-3.5",
         "icon-sm": "size-8 rounded-md",
         "icon-lg": "size-11 rounded-xl",
+        /** Same height as xl: big icon-only actions on cards (easy to tap on mobile). */
+        "icon-xl": "size-13 rounded-xl [&_svg:not([class*='size-'])]:size-7",
         /** Round icon buttons: put just an icon inside (and an aria-label). */
         "circle-sm":
           "size-9 rounded-full p-0 [&_svg:not([class*='size-'])]:size-4",

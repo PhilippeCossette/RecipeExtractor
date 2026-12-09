@@ -1,15 +1,53 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { motion } from "motion/react";
+import { SketchIcon, type SketchGeometry } from "sketchicon";
+import {
+  ArrowUpRight01Icon,
+  CheckListIcon,
+  Clock01Icon,
+  CookingPotIcon,
+  FireIcon,
+  IdeaIcon,
+  KitchenUtensilsIcon,
+  Tick02Icon,
+  UserGroupIcon,
+} from "@sketchicon/hugeicons";
+import { cn } from "cn";
+import { RecipeImage } from "@/components/RecipeImage";
 import type { RecipeResponse } from "@/types/recipe";
 import { describeMethod, formatMinutes, groupBySection } from "@/utils";
 
-/** A recipe from the API (or a saved one). `actions` is shown under the title, e.g. a Save button. */
-export function RecipeResult({ recipe, actions }: { recipe: RecipeResponse; actions?: ReactNode }) {
+/** How hand-drawn the icons look: 0 = clean, 1.5 = default, ~3 = very wobbly. */
+const ICON_ROUGHNESS = 3;
+
+type Tab = "ingredients" | "steps";
+
+/**
+ * A recipe from the API (or a saved one), laid out like a cooking app:
+ * big photo, title, stat stickers, then ingredients and steps you can tick off while you cook.
+ * On phones ingredients and steps are two tabs; on wide screens they sit side by side.
+ * `overlay`: shown on the photo's top-left corner (e.g. a back button).
+ * `actions`: shown under the title (e.g. the save button and the lists it's in).
+ */
+export function RecipeResult({
+  recipe,
+  actions,
+  overlay,
+}: {
+  recipe: RecipeResponse;
+  actions?: ReactNode;
+  overlay?: ReactNode;
+}) {
+  const [tab, setTab] = useState<Tab>("ingredients");
+
   if (!recipe.found) {
     return (
-      <div className="flex flex-col gap-2">
-        <p>No recipe found: {recipe.reason}</p>
+      <div className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-paper p-5 shadow-doodle">
+        {overlay}
+        <p className="font-heading text-lg font-semibold">No recipe found</p>
+        <p className="text-sm">{recipe.reason}</p>
         {recipe.attempts?.length ? (
-          <ul className="text-muted-foreground list-disc pl-5 text-sm">
+          <ul className="list-disc pl-5 text-sm text-ink/70">
             {recipe.attempts.map((a) => (
               <li key={a.method}>
                 {a.method}: {a.reason}
@@ -21,74 +59,378 @@ export function RecipeResult({ recipe, actions }: { recipe: RecipeResponse; acti
     );
   }
 
-  const times = [
-    ["Prep", formatMinutes(recipe.timesMinutes?.prep)],
-    ["Cook", formatMinutes(recipe.timesMinutes?.cook)],
-    ["Total", formatMinutes(recipe.timesMinutes?.total)],
-  ].filter(([, value]) => value);
-  const serves = recipe.yield ?? recipe.servings;
-  const facts = [...times.map(([label, value]) => `${label}: ${value}`), ...(serves ? [`Serves: ${serves}`] : [])];
+  const ingredients = recipe.ingredients ?? [];
+  const steps = recipe.instructions ?? [];
+  const serves = recipe.yield ?? (recipe.servings ? String(recipe.servings) : null);
+  const stats = (
+    [
+      { label: "Prep", value: formatMinutes(recipe.timesMinutes?.prep), icon: KitchenUtensilsIcon, color: "bg-doodle-pink" },
+      { label: "Cook", value: formatMinutes(recipe.timesMinutes?.cook), icon: FireIcon, color: "bg-doodle-lemon" },
+      { label: "Total", value: formatMinutes(recipe.timesMinutes?.total), icon: Clock01Icon, color: "bg-doodle-sky" },
+      { label: "Serves", value: serves, icon: UserGroupIcon, color: "bg-doodle-mint" },
+    ] satisfies StatProps[]
+  ).filter((s) => s.value);
 
   return (
-    <article className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-2xl font-semibold">{recipe.title ?? "Untitled recipe"}</h2>
-        {recipe.author ? <p className="text-muted-foreground text-sm">By {recipe.author}</p> : null}
-        {facts.length ? <p className="text-muted-foreground text-sm">{facts.join(" · ")}</p> : null}
-        {actions ? <div className="mt-2">{actions}</div> : null}
-      </div>
+    <article className="flex min-w-0 flex-col gap-6 break-words text-ink">
+      <Hero recipe={recipe} overlay={overlay} />
 
-      {recipe.image ? (
-        <img src={recipe.image} alt={recipe.title ?? ""} className="max-h-80 w-full max-w-sm rounded-lg object-cover" />
-      ) : null}
-      {recipe.description ? <p>{recipe.description}</p> : null}
+      <header className="flex flex-col gap-3">
+        <h1 className="text-3xl sm:text-4xl">{recipe.title ?? "Untitled recipe"}</h1>
+        {recipe.author || recipe.siteName ? (
+          <p className="text-sm font-semibold text-ink/70">
+            {recipe.author ? `By ${recipe.author}` : null}
+            {recipe.author && recipe.siteName ? " · " : null}
+            {recipe.siteName}
+          </p>
+        ) : null}
+        {recipe.description ? <p className="text-ink/80">{recipe.description}</p> : null}
+        {actions ? <div className="mt-1">{actions}</div> : null}
+      </header>
 
-      <section>
-        <h3 className="mb-2 text-lg font-semibold">Ingredients</h3>
-        <ul className="list-disc pl-5">
-          {recipe.ingredients?.map((ingredient, i) => (
-            <li key={i}>{ingredient}</li>
+      {stats.length ? (
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {stats.map((stat, i) => (
+            <Stat key={stat.label} {...stat} index={i} />
           ))}
         </ul>
-      </section>
+      ) : null}
 
-      <section>
-        <h3 className="mb-2 text-lg font-semibold">Steps</h3>
-        {groupBySection(recipe.instructions ?? []).map((group) => (
-          <div key={group.startIndex} className="mb-2">
-            {group.section ? <h4 className="font-medium">{group.section}</h4> : null}
-            {/* start keeps the numbering going across sections */}
-            <ol start={group.startIndex + 1} className="flex list-decimal flex-col gap-1 pl-5">
-              {group.items.map((step, i) => (
-                <li key={i}>{step.text}</li>
-              ))}
-            </ol>
-          </div>
-        ))}
-      </section>
+      {/* Phones: tabs. Wide screens: both columns, no tabs. */}
+      <Tabs
+        tab={tab}
+        onChange={setTab}
+        counts={{ ingredients: ingredients.length, steps: steps.length }}
+      />
+
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+        {/* animate-in replays whenever the panel goes from hidden to shown, so switching tabs slides it in */}
+        <section
+          id="panel-ingredients"
+          aria-label="Ingredients"
+          className={cn(
+            "flex-col gap-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 lg:sticky lg:top-6 lg:flex",
+            tab === "ingredients" ? "flex" : "hidden",
+          )}
+        >
+          <Ingredients items={ingredients} />
+        </section>
+        <section
+          id="panel-steps"
+          aria-label="Steps"
+          className={cn(
+            "flex-col gap-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 lg:flex",
+            tab === "steps" ? "flex" : "hidden",
+          )}
+        >
+          <Steps steps={steps} />
+        </section>
+      </div>
 
       {recipe.tips?.length ? (
-        <section>
-          <h3 className="mb-2 text-lg font-semibold">Tips</h3>
-          <ul className="list-disc pl-5">
+        <section className="relative flex flex-col gap-2 rounded-2xl border-2 border-ink bg-doodle-lemon p-5 shadow-doodle">
+          <h2 className="flex items-center gap-2 text-xl">
+            <SketchIcon icon={IdeaIcon} size={24} roughness={ICON_ROUGHNESS} aria-hidden />
+            Tips
+          </h2>
+          <ul className="flex flex-col gap-1.5">
             {recipe.tips.map((tip, i) => (
-              <li key={i}>{tip}</li>
+              <li key={i} className="flex gap-2">
+                <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-ink" />
+                {tip}
+              </li>
             ))}
           </ul>
         </section>
       ) : null}
 
-      <p className="text-muted-foreground text-xs">
-        {describeMethod(recipe.extractionMethod, recipe.transcriptSource)}
+      <footer className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-ink/25 pt-4 text-xs font-semibold text-ink/60">
+        <span className="flex-1">{describeMethod(recipe.extractionMethod, recipe.transcriptSource)}</span>
         {recipe.sourceUrl ? (
-          <>
-            {" · "}
-            <a href={recipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">
-              Source
-            </a>
-          </>
+          <a
+            href={recipe.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-paper px-3 py-1 text-ink shadow-doodle-sm transition-transform hover:-translate-y-0.5"
+          >
+            Original recipe
+            <SketchIcon icon={ArrowUpRight01Icon} size={14} aria-hidden />
+          </a>
         ) : null}
-      </p>
+      </footer>
     </article>
+  );
+}
+
+/** The photo as a big sticker, or a pastel pot when there's none. The site name sits on it as a tag. */
+function Hero({ recipe, overlay }: { recipe: RecipeResponse; overlay?: ReactNode }) {
+  return (
+    <div className="relative overflow-hidden rounded-3xl border-2 border-ink shadow-doodle">
+      <RecipeImage
+        src={recipe.image}
+        alt={recipe.title ?? ""}
+        loading="eager"
+        className="aspect-4/3 w-full object-cover animate-in fade-in-0 zoom-in-105 duration-500 sm:aspect-video"
+        fallback={
+          <div className="grid aspect-video w-full place-items-center bg-doodle-lemon">
+            <span className="grid size-20 place-items-center rounded-full border-2 border-ink bg-paper shadow-doodle">
+              <SketchIcon icon={CookingPotIcon} size={40} roughness={ICON_ROUGHNESS} aria-hidden />
+            </span>
+          </div>
+        }
+      />
+      {overlay ? <div className="absolute top-3 left-3">{overlay}</div> : null}
+      {recipe.siteName ? (
+        <span className="absolute right-3 bottom-3 max-w-[60%] rotate-2 truncate rounded-full border-2 border-ink bg-paper px-3 py-1 text-xs font-bold shadow-doodle-sm">
+          {recipe.siteName}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+type StatProps = { label: string; value: string | null; icon: SketchGeometry; color: string };
+
+/** One pastel stat sticker ("Cook · 25 min"). They pop in one after the other, slightly tilted. */
+function Stat({ label, value, icon, color, index }: StatProps & { index: number }) {
+  return (
+    <motion.li
+      initial={{ opacity: 0, y: 10, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1, rotate: index % 2 === 0 ? -1 : 1 }}
+      whileHover={{ rotate: 0, y: -2 }}
+      transition={{ type: "spring", visualDuration: 0.3, bounce: 0.4, delay: 0.1 + index * 0.05 }}
+      className={cn("flex items-center gap-2.5 rounded-2xl border-2 border-ink p-3 shadow-doodle", color)}
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-paper">
+        <SketchIcon icon={icon} size={20} roughness={ICON_ROUGHNESS} aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[11px] font-bold tracking-wide text-ink/70 uppercase">{label}</span>
+        <span className="block truncate font-heading text-base leading-tight font-semibold">{value}</span>
+      </span>
+    </motion.li>
+  );
+}
+
+/** Ingredients / Steps switch for phones: a white pill slides under the chosen tab. */
+function Tabs({
+  tab,
+  onChange,
+  counts,
+}: {
+  tab: Tab;
+  onChange: (tab: Tab) => void;
+  counts: Record<Tab, number>;
+}) {
+  const tabs: { value: Tab; label: string }[] = [
+    { value: "ingredients", label: "Ingredients" },
+    { value: "steps", label: "Steps" },
+  ];
+  return (
+    <div
+      role="tablist"
+      aria-label="Recipe sections"
+      className="sticky top-3 z-20 grid grid-cols-2 gap-1 rounded-full border-2 border-ink bg-muted p-1 shadow-doodle lg:hidden"
+    >
+      {tabs.map(({ value, label }) => {
+        const active = tab === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls={`panel-${value}`}
+            onClick={() => onChange(value)}
+            className="relative h-11 rounded-full text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+          >
+            {active ? (
+              <motion.span
+                layoutId="recipe-tab-pill"
+                transition={{ type: "spring", visualDuration: 0.3, bounce: 0.25 }}
+                className="absolute inset-0 rounded-full border-2 border-ink bg-paper shadow-doodle-sm"
+              />
+            ) : null}
+            <span className={cn("relative transition-colors", active ? "text-ink" : "text-ink/60")}>
+              {label} <span className="text-ink/50">{counts[value]}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Section title with a "3 / 10" counter and a reset link once something is ticked. */
+function PanelHeader({
+  title,
+  icon,
+  done,
+  total,
+  onReset,
+}: {
+  title: string;
+  icon: SketchGeometry;
+  done: number;
+  total: number;
+  onReset: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <h2 className="flex flex-1 items-center gap-2 text-2xl">
+        <SketchIcon icon={icon} size={24} roughness={ICON_ROUGHNESS} aria-hidden />
+        {title}
+      </h2>
+      {done > 0 ? (
+        <button
+          type="button"
+          onClick={onReset}
+          className="text-xs font-bold text-ink/60 underline-offset-2 hover:text-ink hover:underline"
+        >
+          Reset
+        </button>
+      ) : null}
+      <span className="rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 text-xs font-bold tabular-nums">
+        {done} / {total}
+      </span>
+    </div>
+  );
+}
+
+/** Ticked items (by index), for crossing things off while cooking. */
+function useTicked() {
+  const [ticked, setTicked] = useState<Set<number>>(() => new Set());
+  const toggle = (i: number) => {
+    navigator.vibrate?.(8);
+    setTicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
+  };
+  return { ticked, toggle, reset: () => setTicked(new Set()) };
+}
+
+/** Ingredients as a checklist on a white card: tap one to cross it off. */
+function Ingredients({ items }: { items: string[] }) {
+  const { ticked, toggle, reset } = useTicked();
+  return (
+    <>
+      <PanelHeader title="Ingredients" icon={CheckListIcon} done={ticked.size} total={items.length} onReset={reset} />
+      {items.length ? (
+        <ul className="overflow-hidden rounded-2xl border-2 border-ink bg-paper shadow-doodle">
+          {items.map((ingredient, i) => {
+            const done = ticked.has(i);
+            return (
+              <li key={i} className="border-b-2 border-dashed border-ink/15 last:border-b-0">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={done}
+                  onClick={() => toggle(i)}
+                  className="flex w-full items-start gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted"
+                >
+                  <TickBox checked={done} />
+                  <span className={cn("transition-[color,opacity] duration-200", done && "text-ink/40 line-through decoration-2")}>
+                    {ingredient}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-sm font-semibold text-ink/60">No ingredients found.</p>
+      )}
+    </>
+  );
+}
+
+/** Steps as numbered cards, grouped by section: tap one to mark it done. */
+function Steps({ steps }: { steps: NonNullable<RecipeResponse["instructions"]> }) {
+  const { ticked, toggle, reset } = useTicked();
+  return (
+    <>
+      <PanelHeader title="Steps" icon={CookingPotIcon} done={ticked.size} total={steps.length} onReset={reset} />
+      {steps.length === 0 ? <p className="text-sm font-semibold text-ink/60">No steps found.</p> : null}
+      {groupBySection(steps).map((group) => (
+        <div key={group.startIndex} className="flex flex-col gap-2.5">
+          {group.section ? (
+            <h3 className="mt-2 w-fit -rotate-1 rounded-lg border-2 border-ink bg-doodle-lilac px-3 py-0.5 text-base shadow-doodle-sm">
+              {group.section}
+            </h3>
+          ) : null}
+          <ol className="flex flex-col gap-2.5">
+            {group.items.map((step, i) => {
+              const n = group.startIndex + i;
+              const done = ticked.has(n);
+              return (
+                <li key={n}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={done}
+                    aria-label={`Step ${n + 1}`}
+                    onClick={() => toggle(n)}
+                    className={cn(
+                      "flex w-full items-start gap-3 rounded-2xl border-2 border-ink p-4 text-left shadow-doodle outline-none transition-[background-color,translate,box-shadow] duration-200",
+                      "focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:shadow-doodle-sm",
+                      done ? "bg-muted" : "bg-paper",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-full border-2 border-ink font-heading text-base font-bold transition-colors",
+                        done ? "bg-doodle-mint" : "bg-doodle-sky",
+                      )}
+                    >
+                      {done ? (
+                        <motion.span
+                          initial={{ scale: 0, rotate: -45 }}
+                          animate={{ scale: 1, rotate: 0 }}
+                          transition={{ type: "spring", visualDuration: 0.25, bounce: 0.55 }}
+                        >
+                          <SketchIcon icon={Tick02Icon} size={18} roughness={2} />
+                        </motion.span>
+                      ) : (
+                        n + 1
+                      )}
+                    </span>
+                    <span className={cn("pt-1 transition-opacity duration-200", done && "opacity-50")}>
+                      {step.text}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Square ink checkbox with a tick that pops in. */
+function TickBox({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-2 border-ink transition-colors duration-150",
+        checked ? "bg-doodle-mint" : "bg-paper",
+      )}
+    >
+      {checked ? (
+        <motion.span
+          initial={{ scale: 0, rotate: -45 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: "spring", visualDuration: 0.25, bounce: 0.55 }}
+        >
+          <SketchIcon icon={Tick02Icon} size={14} roughness={2} />
+        </motion.span>
+      ) : null}
+    </span>
   );
 }

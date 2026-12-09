@@ -7,6 +7,7 @@ import {
   UserGroupIcon,
 } from "@sketchicon/hugeicons";
 import { cn } from "@/lib/utils";
+import { totalMinutes } from "@/utils/recipeFilters";
 import type { SavedRecipeSummary } from "@/types/recipe";
 
 /** "75" -> "1 h 15 min". Null when there's no real value. */
@@ -19,13 +20,6 @@ function formatMinutes(minutes: number | null | undefined) {
   return `${h} h ${m} min`;
 }
 
-/** Total time, or prep + cook when the source only gave those. */
-function totalMinutes(times: SavedRecipeSummary["timesMinutes"] | null | undefined) {
-  if (!times) return null;
-  if (times.total) return times.total;
-  const sum = (times.prep ?? 0) + (times.cook ?? 0);
-  return sum > 0 ? sum : null;
-}
 
 function formatIngredients(count: number | null | undefined) {
   if (count == null || count <= 0) return null;
@@ -56,7 +50,7 @@ function RecipeMetaItem({ icon, label, value }: RecipeMetaItemProps) {
         "inline-flex items-center gap-1.5 rounded-full border-2 px-2.5 py-1 text-xs font-medium",
         unknown
           ? "border-dashed border-muted-foreground/40 text-muted-foreground/70"
-          : "border-black text-foreground",
+          : "border-ink bg-paper text-foreground",
       )}
     >
       <SketchIcon
