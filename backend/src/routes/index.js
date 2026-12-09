@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { config } from "../config/index.js";
+import cartRoutes from "./cart.routes.js";
 import adminRoutes from "./admin.routes.js";
 import extractRoutes from "./extract.routes.js";
 import healthRoutes from "./health.routes.js";
+import { householdInvitesRouter, householdRouter } from "./household.routes.js";
 import ingredientsRoutes from "./ingredients.routes.js";
 import instagramRoutes from "./instagram.routes.js";
 import invitesRoutes from "./invites.routes.js";
@@ -52,6 +54,17 @@ router.get("/", (req, res) => {
       "DELETE /lists/:id/members/:userId": "Remove a member (owner), or leave a shared list (your own id)",
       "GET /invites/:token": "What a list invite link opens, before joining (needs sign-in)",
       "POST /invites/:token/accept": "Join a list through its invite link, as a viewer (needs sign-in)",
+      "GET /cart": "Your household's cart: its recipes and the shopping list made from them (needs sign-in)",
+      "PUT /cart/recipes/:recipeId": "Put a recipe in the cart (needs sign-in)",
+      "DELETE /cart/recipes/:recipeId": "Take a recipe out of the cart (needs sign-in)",
+      "PUT /cart/checks { key, checked }": "Tick or untick a shopping-list item (needs sign-in)",
+      "DELETE /cart": "Empty the cart (needs sign-in)",
+      "PATCH /household { name }": "Rename your household (owner)",
+      "POST /household/invite": "The household's invite link token, made on first use (needs sign-in)",
+      "DELETE /household/invite": "Turn the household's invite link off (owner)",
+      "DELETE /household/members/:userId": "Remove someone (owner), or leave your household (your own id)",
+      "GET /household-invites/:token": "What a household invite link opens, before joining (needs sign-in)",
+      "POST /household-invites/:token/accept": "Join a household and share its cart (needs sign-in)",
       "GET /admin/costs/summary?days=30": "API spending totals by service, day, route and user (admins only)",
       "GET /admin/costs/requests?limit=&offset=": "Each request's cost, newest first (admins only)",
     },
@@ -76,6 +89,9 @@ router.use("/me", meRoutes);
 router.use("/recipes", recipesRoutes);
 router.use("/invites", invitesRoutes);
 router.use("/lists", listsRoutes);
+router.use("/cart", cartRoutes);
+router.use("/household", householdRouter);
+router.use("/household-invites", householdInvitesRouter);
 router.use("/admin", adminRoutes);
 
 export default router;

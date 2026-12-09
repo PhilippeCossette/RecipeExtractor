@@ -2,6 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
 import { motion } from "motion/react";
 import { z } from "zod";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AddToListDialog } from "@/components/lists/AddToListDialog";
 import { RecipeResult } from "@/components/RecipeResult";
 import { savedRecipeQuery, useSavedRecipe } from "@/hooks/useSavedRecipes";
@@ -64,6 +65,8 @@ function SavedRecipePage() {
                     buttonSize="lg"
                   />
                 ) : null}
+                {/* Any recipe you can open can go in the household's cart */}
+                <AddToCartButton recipeId={recipe.data.id} showLabel />
                 {lists.map((list) => (
                   <Link
                     key={list.id}

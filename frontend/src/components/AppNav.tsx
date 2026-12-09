@@ -5,14 +5,15 @@ import {
   Home01Icon,
   ChefHatIcon,
   LeftToRightListBulletIcon,
-  UserIcon,
+  ShoppingCart01Icon,
 } from "@sketchicon/hugeicons";
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { AddRecipeButton } from "@/components/AddRecipeButton";
 import { Backdrop } from "@/components/Backdrop";
 
 type NavLink = {
-  to: "/home" | "/recipes" | "/lists" | "/profile";
+  /** No `to`: a placeholder tab for a feature that isn't built yet (shown dimmed, does nothing). */
+  to?: "/home" | "/recipes" | "/lists" | "/cart";
   label: string;
   icon: SketchGeometry;
   /** Nametag colour: a doodle pastel class from styles.css. */
@@ -34,9 +35,9 @@ const LINKS: NavLink[] = [
     color: "bg-doodle-mint",
   },
   {
-    to: "/profile",
-    label: "Profile",
-    icon: UserIcon,
+    to: "/cart",
+    label: "Cart",
+    icon: ShoppingCart01Icon,
     color: "bg-doodle-lilac",
   },
 ];
@@ -71,7 +72,7 @@ export function AppNav() {
   // "/recipes/123" keeps "Recipes" active
   const isActive = (to: string) =>
     pathname === to || pathname.startsWith(`${to}/`);
-  const activeTo = LINKS.find((l) => isActive(l.to))?.to;
+  const activeTo = LINKS.find((l) => l.to && isActive(l.to))?.to;
   const middle = Math.floor(LINKS.length / 2);
   /** "+" menu open: shows the backdrop and dims the bar. */
   const [menuOpen, setMenuOpen] = useState(false);
@@ -134,9 +135,9 @@ export function AppNav() {
               so the tabs never slide under it on narrow phones */}
           <ul className="relative grid w-full grid-cols-[1fr_1fr_auto_1fr_1fr] items-center">
             {LINKS.map(({ to, label, icon, color }, i) => {
-              const active = to === activeTo;
+              const active = to !== undefined && to === activeTo;
               return (
-                <Fragment key={to}>
+                <Fragment key={label}>
                   {/* Gap in the middle for the "+": the button's width plus a little room on each side */}
                   {i === middle && (
                     <li
@@ -164,20 +165,37 @@ export function AppNav() {
                       </motion.div>
                     </div>
 
-                    <Link
-                      to={to}
-                      aria-label={label}
-                      title={label}
-                      aria-current={active ? "page" : undefined}
-                      className="flex"
-                    >
-                      <SketchIcon
-                        icon={icon}
-                        size={32}
-                        roughness={ICON_ROUGHNESS}
-                        aria-hidden
-                      />
-                    </Link>
+                    {to ? (
+                      <Link
+                        to={to}
+                        aria-label={label}
+                        title={label}
+                        aria-current={active ? "page" : undefined}
+                        className="flex"
+                      >
+                        <SketchIcon
+                          icon={icon}
+                          size={32}
+                          roughness={ICON_ROUGHNESS}
+                          aria-hidden
+                        />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        aria-label={label}
+                        title={label}
+                        className="flex cursor-not-allowed opacity-40"
+                      >
+                        <SketchIcon
+                          icon={icon}
+                          size={32}
+                          roughness={ICON_ROUGHNESS}
+                          aria-hidden
+                        />
+                      </button>
+                    )}
                   </li>
                 </Fragment>
               );

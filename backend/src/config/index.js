@@ -27,6 +27,8 @@ export const config = {
     effort: env.AI_EFFORT || "low", // extraction is a simple task; raise if results are poor
     maxTokens: 16_000,
     maxInputChars: 60_000, // ~15 min of speech; longer transcripts are refused, not cut
+    // Groups ingredient names for the shopping cart ("scallions" = "green onions"): a small, cheap task
+    ingredientModel: env.INGREDIENT_AI_MODEL || "claude-haiku-5-5",
   },
 
   /** OpenAI speech-to-text for uploaded videos (Claude doesn't take audio). Off unless a key is set. */

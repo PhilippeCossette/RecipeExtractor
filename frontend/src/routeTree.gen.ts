@@ -13,9 +13,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthedAdminRouteImport } from './routes/_authed/admin'
+import { Route as AuthedCartRouteImport } from './routes/_authed/cart'
 import { Route as AuthedHomeRouteImport } from './routes/_authed/home'
 import { Route as AuthedProfileRouteImport } from './routes/_authed/profile'
 import { Route as AuthedInviteTokenRouteImport } from './routes/_authed/invite.$token'
+import { Route as AuthedJoinTokenRouteImport } from './routes/_authed/join.$token'
 import { Route as AuthedListsIndexRouteImport } from './routes/_authed/lists.index'
 import { Route as AuthedListsListIdRouteImport } from './routes/_authed/lists.$listId'
 import { Route as AuthedRecipesIndexRouteImport } from './routes/_authed/recipes.index'
@@ -40,6 +42,11 @@ const AuthedAdminRoute = AuthedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedCartRoute = AuthedCartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedHomeRoute = AuthedHomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -53,6 +60,11 @@ const AuthedProfileRoute = AuthedProfileRouteImport.update({
 const AuthedInviteTokenRoute = AuthedInviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedJoinTokenRoute = AuthedJoinTokenRouteImport.update({
+  id: '/join/$token',
+  path: '/join/$token',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedListsIndexRoute = AuthedListsIndexRouteImport.update({
@@ -80,9 +92,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthedAdminRoute
+  '/cart': typeof AuthedCartRoute
   '/home': typeof AuthedHomeRoute
   '/profile': typeof AuthedProfileRoute
   '/invite/$token': typeof AuthedInviteTokenRoute
+  '/join/$token': typeof AuthedJoinTokenRoute
   '/lists/$listId': typeof AuthedListsListIdRoute
   '/recipes/$recipeId': typeof AuthedRecipesRecipeIdRoute
   '/lists/': typeof AuthedListsIndexRoute
@@ -92,9 +106,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthedAdminRoute
+  '/cart': typeof AuthedCartRoute
   '/home': typeof AuthedHomeRoute
   '/profile': typeof AuthedProfileRoute
   '/invite/$token': typeof AuthedInviteTokenRoute
+  '/join/$token': typeof AuthedJoinTokenRoute
   '/lists/$listId': typeof AuthedListsListIdRoute
   '/recipes/$recipeId': typeof AuthedRecipesRecipeIdRoute
   '/lists': typeof AuthedListsIndexRoute
@@ -106,9 +122,11 @@ export interface FileRoutesById {
   '/_authed': typeof AuthedRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authed/admin': typeof AuthedAdminRoute
+  '/_authed/cart': typeof AuthedCartRoute
   '/_authed/home': typeof AuthedHomeRoute
   '/_authed/profile': typeof AuthedProfileRoute
   '/_authed/invite/$token': typeof AuthedInviteTokenRoute
+  '/_authed/join/$token': typeof AuthedJoinTokenRoute
   '/_authed/lists/$listId': typeof AuthedListsListIdRoute
   '/_authed/recipes/$recipeId': typeof AuthedRecipesRecipeIdRoute
   '/_authed/lists/': typeof AuthedListsIndexRoute
@@ -120,9 +138,11 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/cart'
     | '/home'
     | '/profile'
     | '/invite/$token'
+    | '/join/$token'
     | '/lists/$listId'
     | '/recipes/$recipeId'
     | '/lists/'
@@ -132,9 +152,11 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/cart'
     | '/home'
     | '/profile'
     | '/invite/$token'
+    | '/join/$token'
     | '/lists/$listId'
     | '/recipes/$recipeId'
     | '/lists'
@@ -145,9 +167,11 @@ export interface FileRouteTypes {
     | '/_authed'
     | '/auth'
     | '/_authed/admin'
+    | '/_authed/cart'
     | '/_authed/home'
     | '/_authed/profile'
     | '/_authed/invite/$token'
+    | '/_authed/join/$token'
     | '/_authed/lists/$listId'
     | '/_authed/recipes/$recipeId'
     | '/_authed/lists/'
@@ -190,6 +214,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAdminRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/cart': {
+      id: '/_authed/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof AuthedCartRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/home': {
       id: '/_authed/home'
       path: '/home'
@@ -209,6 +240,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof AuthedInviteTokenRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/join/$token': {
+      id: '/_authed/join/$token'
+      path: '/join/$token'
+      fullPath: '/join/$token'
+      preLoaderRoute: typeof AuthedJoinTokenRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/lists/': {
@@ -244,9 +282,11 @@ declare module '@tanstack/react-router' {
 
 interface AuthedRouteChildren {
   AuthedAdminRoute: typeof AuthedAdminRoute
+  AuthedCartRoute: typeof AuthedCartRoute
   AuthedHomeRoute: typeof AuthedHomeRoute
   AuthedProfileRoute: typeof AuthedProfileRoute
   AuthedInviteTokenRoute: typeof AuthedInviteTokenRoute
+  AuthedJoinTokenRoute: typeof AuthedJoinTokenRoute
   AuthedListsListIdRoute: typeof AuthedListsListIdRoute
   AuthedRecipesRecipeIdRoute: typeof AuthedRecipesRecipeIdRoute
   AuthedListsIndexRoute: typeof AuthedListsIndexRoute
@@ -255,9 +295,11 @@ interface AuthedRouteChildren {
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAdminRoute: AuthedAdminRoute,
+  AuthedCartRoute: AuthedCartRoute,
   AuthedHomeRoute: AuthedHomeRoute,
   AuthedProfileRoute: AuthedProfileRoute,
   AuthedInviteTokenRoute: AuthedInviteTokenRoute,
+  AuthedJoinTokenRoute: AuthedJoinTokenRoute,
   AuthedListsListIdRoute: AuthedListsListIdRoute,
   AuthedRecipesRecipeIdRoute: AuthedRecipesRecipeIdRoute,
   AuthedListsIndexRoute: AuthedListsIndexRoute,

@@ -89,6 +89,7 @@ Put keys in `.env` (copy `.env.example`). Both are optional: without them, steps
 |---|---|---|
 | `ANTHROPIC_API_KEY` | none | turns on AI (steps 2 and 3) ([console.anthropic.com](https://console.anthropic.com)) |
 | `AI_MODEL` | `claude-opus-5-5` | |
+| `INGREDIENT_AI_MODEL` | `claude-haiku-5-5` | Groups ingredient names in the shopping cart ("scallions" = "green onions"). Each name is asked about once, then cached in `ingredient_alias`. |
 | `AI_EFFORT` | `low` | `low` / `medium` / `high`: raise it if extraction misses things |
 | `OPENAI_API_KEY` | none | turns on transcription for `/video` ([platform.openai.com](https://platform.openai.com)) |
 | `TRANSCRIBE_MODEL` | `gpt-4o-mini-transcribe` | |

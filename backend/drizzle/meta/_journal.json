@@ -50,6 +50,13 @@
       "when": 1796794610939,
       "tag": "0006_list_members",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796801550705,
+      "tag": "0007_cart_household",
+      "breakpoints": true
     }
   ]
 }

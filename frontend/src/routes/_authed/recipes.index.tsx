@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { TopBar } from "@/components/TopBar";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AddToListDialog } from "@/components/lists/AddToListDialog";
 import { RecipeCard } from "@/components/RecipeCard";
 import { NoMatches, RecipeFilterBar } from "@/components/RecipeFilterBar";
@@ -57,7 +58,12 @@ function RecipesPage() {
             <RecipeCard
               key={recipe.id}
               recipe={recipe}
-              actions={<AddToListDialog recipeId={recipe.id} recipeImage={recipe.image} buttonSize="icon-xl" />}
+              actions={
+                <>
+                  <AddToListDialog recipeId={recipe.id} recipeImage={recipe.image} buttonSize="icon-xl" />
+                  <AddToCartButton recipeId={recipe.id} />
+                </>
+              }
             />
           ))}
         </div>

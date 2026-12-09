@@ -265,7 +265,7 @@ export function AddToListDialog({
 }
 
 /** The round tick on the right of a row: empty ring, or a blue disc with a tick that pops in. */
-function TickCircle({ checked }: { checked: boolean }) {
+export function TickCircle({ checked }: { checked: boolean }) {
   return (
     <span
       aria-hidden
