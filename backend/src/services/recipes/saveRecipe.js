@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "../../db/index.js";
+import { storeRecipeImage } from "./recipeImage.js";
 import { sourceKeyForRecipe } from "./sourceKey.js";
 
 // Per-request fields that shouldn't be stored with the recipe.
@@ -9,6 +10,7 @@ const NOT_STORED = ["cost", "attempts", "warnings"];
  * Save a found recipe for a user, once per source: if the user already saved the same post or page
  * (same source key), nothing is inserted and the existing recipe is returned.
  * The unique index on (user_id, source_key) makes this safe even for two saves at the same moment.
+ * A new recipe's photo is copied right away, while its link still works (social links expire).
  * @returns {Promise<{ recipe: object, created: boolean }>}
  */
 export async function saveRecipe(userId, recipe) {
@@ -29,7 +31,10 @@ export async function saveRecipe(userId, recipe) {
     })
     .onConflictDoNothing({ target: [schema.recipe.userId, schema.recipe.sourceKey] })
     .returning();
-  if (inserted) return { recipe: inserted, created: true };
+  if (inserted) {
+    const withImage = await storeRecipeImage(inserted, inserted.image);
+    return { recipe: withImage ?? inserted, created: true };
+  }
 
   // Already saved: hand back the existing one.
   const [existing] = await db

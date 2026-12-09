@@ -1,5 +1,5 @@
 import { getListsForRecipe } from "../services/lists/index.js";
-import { deleteRecipe, getRecipe, listRecipes, saveRecipe } from "../services/recipes/index.js";
+import { deleteRecipe, getRecipe, getRecipeImage, listRecipes, saveRecipe } from "../services/recipes/index.js";
 
 // requireAuth sets req.user; validate() puts the checked input in req.valid.
 
@@ -25,6 +25,23 @@ export async function getRecipeController(req, res) {
   if (!recipe) return res.status(404).json({ error: "Recipe not found" });
   const lists = await getListsForRecipe(req.user.id, recipe.id);
   res.json({ recipe: { ...recipe, lists } });
+}
+
+/**
+ * GET /recipes/:id/image: the recipe's stored photo. No sign-in, so a plain <img> can load it
+ * (recipe ids are random UUIDs, and the photo is the public cover of a public post or page).
+ * Never changes once stored, so browsers can cache it for a long time.
+ */
+export async function getRecipeImageController(req, res) {
+  const image = await getRecipeImage(req.valid.params.id);
+  if (!image) return res.status(404).json({ error: "No stored image" });
+  res.set({
+    "Content-Type": image.contentType,
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "cross-origin",
+  });
+  res.send(Buffer.from(image.data));
 }
 
 /** DELETE /recipes/:id */

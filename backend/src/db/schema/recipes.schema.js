@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { customType, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth.schema.js";
 
 /**
@@ -27,3 +27,26 @@ export const recipe = pgTable(
     uniqueIndex("recipe_user_id_source_key_unique").on(t.userId, t.sourceKey),
   ]
 );
+
+/** Postgres bytea as a Node Buffer (Drizzle has no built-in bytea column). */
+const bytea = customType({
+  dataType: () => "bytea",
+  fromDriver: (value) => Buffer.from(value),
+});
+
+/**
+ * Our own copy of a recipe's photo, taken when the recipe is saved. TikTok and Instagram photo links
+ * are signed and stop working after a few days, so the app shows this copy (GET /recipes/:id/image)
+ * instead. Its own table, so listing recipes never loads the image bytes.
+ */
+export const recipeImage = pgTable("recipe_image", {
+  recipeId: uuid("recipe_id")
+    .primaryKey()
+    .references(() => recipe.id, { onDelete: "cascade" }), // deleting the recipe deletes its photo
+  contentType: text("content_type").notNull(),
+  bytes: integer("bytes").notNull(),
+  data: bytea("data").notNull(),
+  // Where the copy came from, for debugging (the signed link itself is useless later).
+  sourceUrl: text("source_url"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});

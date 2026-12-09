@@ -18,7 +18,8 @@
     "db:studio": "node --env-file-if-exists=.env node_modules/drizzle-kit/bin.cjs studio",
     "admin:grant": "node --env-file-if-exists=.env scripts/setRole.js admin",
     "admin:revoke": "node --env-file-if-exists=.env scripts/setRole.js user",
-    "db:backfill-keys": "node --env-file-if-exists=.env scripts/backfillSourceKeys.js"
+    "db:backfill-keys": "node --env-file-if-exists=.env scripts/backfillSourceKeys.js",
+    "db:backfill-images": "node --env-file-if-exists=.env scripts/backfillImages.js"
   },
   "engines": {
     "node": ">=22"

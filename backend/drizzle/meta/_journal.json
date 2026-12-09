@@ -36,6 +36,13 @@
       "when": 1796181547102,
       "tag": "0004_list_color",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796791492918,
+      "tag": "0005_recipe_image",
+      "breakpoints": true
     }
   ]
 }
