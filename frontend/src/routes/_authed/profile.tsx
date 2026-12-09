@@ -25,7 +25,7 @@ function ProfilePage() {
   }
 
   return (
-    <Card className="max-w-md">
+    <Card className="mx-auto w-full max-w-md">
       <CardHeader>
         <CardTitle>{user.name}</CardTitle>
         <CardDescription>{user.email}</CardDescription>

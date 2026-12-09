@@ -12,7 +12,7 @@ function HomePage() {
   const extract = useExtractRecipe();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-narrow flex flex-col gap-6">
       <h1 className="text-xl font-semibold">Get a recipe</h1>
       <RecipeForm pending={extract.isPending} onSubmit={(url) => extract.start(url)} />
 

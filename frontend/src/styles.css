@@ -3,11 +3,12 @@
    ==================================================================
 
    PAGE LAYOUT
-     container-page ......... page width + side padding (max-w-3xl)
-     container-wide ......... wider version for grids / dashboards (max-w-6xl)
+     container-wide ......... the app's page width + side padding (max-w-6xl, set on <main>)
+     page-narrow ............ reading width (max-w-3xl, centred): put it on a page's root for text pages
+     container-page ......... page-narrow + side padding, for pages outside the app layout
      stack-page ............. vertical space between page sections
      flex flex-col gap-4 .... space inside a group (tight: gap-2, loose: gap-6)
-     grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ... grid of recipe cards
+     grid-cards ............. grid of recipe cards: as many ~17rem columns as fit (1 on phones, up to 4)
      pb-safe ................ bottom padding that clears the iPhone home bar
 
    TEXT
@@ -48,7 +49,7 @@
      <Button variant="destructive">Delete</Button>    soft red (lists, menus)
      <Button variant="destructive-solid">Delete</Button>  solid red (confirm dialog)
      <Button variant="link">…</Button>
-       size: xs | sm | default | lg | xl | icon | icon-xs | icon-sm | icon-lg
+       size: xs | sm | default | lg | xl | icon | icon-xs | icon-sm | icon-lg | icon-xl
        pill  → fully rounded      block → full width (mobile forms)
 
      <Badge variant="soft">TikTok</Badge>             tags / categories
@@ -303,6 +304,16 @@
 /* Wider column for grids / dashboards */
 @utility container-wide {
   @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+}
+/* Reading width inside the wide app column (recipe page, lists, profile...) */
+@utility page-narrow {
+  @apply mx-auto w-full max-w-3xl;
+}
+/* Recipe card grid: adds a column whenever another ~17rem card fits, never squeezes cards below that
+   (min(100%, ...) keeps one full-width column on the narrowest phones) */
+@utility grid-cards {
+  @apply grid gap-4;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
 }
 /* Vertical rhythm between page sections */
 @utility stack-page {

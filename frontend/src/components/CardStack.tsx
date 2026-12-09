@@ -61,14 +61,15 @@ export function StackCard({
   className?: string;
 }) {
   return (
-    // Each card is 88px tall but the next one starts 16px early (-mt-4), so only its top 72px show.
-    // Later cards paint on top.
-    <motion.li whileHover={{ y: -4 }} className="h-22 not-first:-mt-4">
+    // Every card is the same 88px with its content centred in it, the last one included. The next card
+    // starts 12px early (-mt-3) and covers the bottom: enough to look stacked, still room under the content.
+    // Later cards paint on top. (Checked side by side in screenshots: 16px of overlap felt cramped.)
+    <motion.li whileHover={{ y: -4 }} className="h-22 not-first:-mt-3">
       <Link
         {...link}
         style={{ borderRadius: RADIUS }}
         className={cn(
-          "relative flex size-full items-start gap-3 border-2 border-ink p-3 text-ink shadow-doodle outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+          "relative flex size-full items-center gap-3 border-2 border-ink px-3 text-ink shadow-doodle outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
           color,
           className,
         )}
