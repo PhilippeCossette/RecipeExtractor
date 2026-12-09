@@ -13,6 +13,7 @@ import {
   UserGroupIcon,
 } from "@sketchicon/hugeicons";
 import { cn } from "cn";
+import { NoRecipeImage } from "@/components/NoRecipeImage";
 import { RecipeImage } from "@/components/RecipeImage";
 import type { RecipeResponse } from "@/types/recipe";
 import { describeMethod, formatMinutes, groupBySection } from "@/utils";
@@ -162,7 +163,7 @@ export function RecipeResult({
   );
 }
 
-/** The photo as a big sticker, or a pastel pot when there's none. The site name sits on it as a tag. */
+/** The photo as a big sticker, or the table illustration when there's none. The site name sits on it as a tag. */
 function Hero({ recipe, overlay }: { recipe: RecipeResponse; overlay?: ReactNode }) {
   return (
     <div className="relative overflow-hidden rounded-3xl border-2 border-ink shadow-doodle">
@@ -171,13 +172,7 @@ function Hero({ recipe, overlay }: { recipe: RecipeResponse; overlay?: ReactNode
         alt={recipe.title ?? ""}
         loading="eager"
         className="aspect-4/3 w-full object-cover animate-in fade-in-0 zoom-in-105 duration-500 sm:aspect-video"
-        fallback={
-          <div className="grid aspect-video w-full place-items-center bg-doodle-lemon">
-            <span className="grid size-20 place-items-center rounded-full border-2 border-ink bg-paper shadow-doodle">
-              <SketchIcon icon={CookingPotIcon} size={40} roughness={ICON_ROUGHNESS} aria-hidden />
-            </span>
-          </div>
-        }
+        fallback={<NoRecipeImage className="aspect-4/3 bg-doodle-lemon sm:aspect-video" />}
       />
       {overlay ? <div className="absolute top-3 left-3">{overlay}</div> : null}
       {recipe.siteName ? (

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { SketchIcon } from "sketchicon";
-import { ArrowRight02Icon, ChefHatIcon } from "@sketchicon/hugeicons";
+import { ArrowRight02Icon } from "@sketchicon/hugeicons";
 import { cn } from "cn";
 import { STACK_COLORS } from "@/components/CardStack";
+import { NoRecipeImage } from "@/components/NoRecipeImage";
 import { RecipeImage } from "@/components/RecipeImage";
 import { RecipeMeta } from "@/components/RecipeMeta";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ function placeholderColor(id: string) {
 }
 
 /**
- * A recipe as a doodle card: photo (or a pastel chef-hat placeholder) with the site as a sticker,
+ * A recipe as a doodle card: photo (or the table illustration on a pastel) with the site as a sticker,
  * title, yield / ingredients / time, then a footer with `actions` and "View recipe".
  * The whole card opens the recipe; `actions` stay clickable on their own.
  * Used on /recipes (with "Add to list") and on a list's page (with "Remove").
@@ -35,18 +36,7 @@ export function RecipeCard({ recipe, actions }: { recipe: RecipeCardRecipe; acti
           src={recipe.image}
           alt=""
           className="aspect-video w-full object-cover"
-          fallback={
-            <div
-              className={cn(
-                "grid aspect-video w-full place-items-center",
-                placeholderColor(recipe.id),
-              )}
-            >
-              <span className="grid size-16 place-items-center rounded-full border-2 border-ink bg-paper shadow-doodle-sm">
-                <SketchIcon icon={ChefHatIcon} size={32} roughness={3} aria-hidden />
-              </span>
-            </div>
-          }
+          fallback={<NoRecipeImage className={cn("aspect-video", placeholderColor(recipe.id))} />}
         />
 
         {recipe.siteName ? (
