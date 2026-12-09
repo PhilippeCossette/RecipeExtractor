@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { nitro } from "nitro/vite";
 import viteReact from "@vitejs/plugin-react";
 
 export default defineConfig({
@@ -29,6 +30,7 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     tanstackStart(),
+    nitro(), // packages the app for hosting (Vercel detects it and builds for itself)
     viteReact(), // react's vite plugin must come after start's vite plugin
   ],
 });

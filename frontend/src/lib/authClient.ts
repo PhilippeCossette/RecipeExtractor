@@ -7,12 +7,13 @@ import { inferAdditionalFields } from "better-auth/client/plugins";
  *
  * Browser: use the current site (localhost:3001 or the dev tunnel URL).
  *   Better Auth calls <site>/api/auth/..., and the Vite proxy forwards it to the backend unchanged.
- * Server (SSR): there is no window and no proxy, so call the backend directly.
+ * Server (SSR): there is no window and no proxy, so call the backend directly
+ *   (VITE_BACKEND_URL in production, e.g. https://your-api.onrender.com).
  * Better Auth needs a full URL (http/https), not a relative path like "/api".
  */
 const AUTH_BASE_URL =
   typeof window === "undefined"
-    ? "http://localhost:3000"
+    ? (import.meta.env.VITE_BACKEND_URL ?? "http://localhost:3000")
     : window.location.origin;
 
 export const authClient = createAuthClient({
