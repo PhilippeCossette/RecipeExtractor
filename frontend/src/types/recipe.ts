@@ -62,6 +62,8 @@ export type SavedRecipeSummary = {
 /** GET /recipes/:id: the saved row, with the full recipe in `data` and the user's lists it's in. */
 export type SavedRecipe = SavedRecipeSummary & {
   userId: string;
+  /** False for someone else's recipe opened through a list shared with you (can't be saved to lists or deleted). */
+  isMine: boolean;
   data: RecipeResponse;
   lists?: { id: string; name: string }[];
 };

@@ -1,4 +1,7 @@
-/** A row in GET /lists. */
+/** What the user is to a list: its owner, or a member who can add and remove recipes (editor) or only look (viewer). */
+export type ListRole = "owner" | "editor" | "viewer";
+
+/** A row in GET /lists: the user's own lists and the lists shared with them. */
 export type RecipeList = {
   id: string;
   name: string;
@@ -10,10 +13,28 @@ export type RecipeList = {
   updatedAt: string;
   recipeCount: number;
   coverImage: string | null;
+  /** The newest few recipe photos (newest first): the app falls back to the next one when a photo doesn't load. */
+  coverImages: string[];
+  role: ListRole;
+  ownerName: string;
+  /** How many people it's shared with (not counting the owner). */
+  memberCount: number;
+};
+
+/** Someone in a list: the owner, or a member who joined through the invite link. No emails. */
+export type ListPerson = {
+  id: string;
+  name: string;
+  image: string | null;
+  role: ListRole;
+  joinedAt: string;
 };
 
 /** GET /lists/:id */
-export type RecipeListDetail = Omit<RecipeList, "recipeCount" | "coverImage"> & {
+export type RecipeListDetail = Omit<
+  RecipeList,
+  "recipeCount" | "coverImage" | "coverImages" | "role" | "ownerName" | "memberCount"
+> & {
   ownerId: string;
   recipes: {
     id: string;
@@ -27,7 +48,20 @@ export type RecipeListDetail = Omit<RecipeList, "recipeCount" | "coverImage"> & 
     createdAt: string;
     addedAt: string;
   }[];
-  permissions: { edit: boolean; isOwner: boolean };
+  /** The owner first, then members in the order they joined. */
+  people: ListPerson[];
+  /** The invite link token (owner only; null when there's no working link). */
+  inviteToken?: string | null;
+  /** edit: add/remove recipes. manage: rename, delete, invite link, members (owner only). */
+  permissions: { view: boolean; edit: boolean; manage: boolean; isOwner: boolean; role: ListRole };
+};
+
+/** GET /invites/:token: what an invite link opens, before joining. */
+export type ListInvite = {
+  list: { id: string; name: string; description: string | null; color: string | null; recipeCount: number };
+  owner: { name: string; image: string | null };
+  /** The user's role in it already, or null if they haven't joined. */
+  role: ListRole | null;
 };
 
 /** A list a recipe is in (GET /recipes/:id -> recipe.lists). */

@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthedAdminRouteImport } from './routes/_authed/admin'
 import { Route as AuthedHomeRouteImport } from './routes/_authed/home'
 import { Route as AuthedProfileRouteImport } from './routes/_authed/profile'
+import { Route as AuthedInviteTokenRouteImport } from './routes/_authed/invite.$token'
 import { Route as AuthedListsIndexRouteImport } from './routes/_authed/lists.index'
 import { Route as AuthedListsListIdRouteImport } from './routes/_authed/lists.$listId'
 import { Route as AuthedRecipesIndexRouteImport } from './routes/_authed/recipes.index'
@@ -49,6 +50,11 @@ const AuthedProfileRoute = AuthedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedInviteTokenRoute = AuthedInviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedListsIndexRoute = AuthedListsIndexRouteImport.update({
   id: '/lists/',
   path: '/lists/',
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthedAdminRoute
   '/home': typeof AuthedHomeRoute
   '/profile': typeof AuthedProfileRoute
+  '/invite/$token': typeof AuthedInviteTokenRoute
   '/lists/$listId': typeof AuthedListsListIdRoute
   '/recipes/$recipeId': typeof AuthedRecipesRecipeIdRoute
   '/lists/': typeof AuthedListsIndexRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthedAdminRoute
   '/home': typeof AuthedHomeRoute
   '/profile': typeof AuthedProfileRoute
+  '/invite/$token': typeof AuthedInviteTokenRoute
   '/lists/$listId': typeof AuthedListsListIdRoute
   '/recipes/$recipeId': typeof AuthedRecipesRecipeIdRoute
   '/lists': typeof AuthedListsIndexRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/_authed/admin': typeof AuthedAdminRoute
   '/_authed/home': typeof AuthedHomeRoute
   '/_authed/profile': typeof AuthedProfileRoute
+  '/_authed/invite/$token': typeof AuthedInviteTokenRoute
   '/_authed/lists/$listId': typeof AuthedListsListIdRoute
   '/_authed/recipes/$recipeId': typeof AuthedRecipesRecipeIdRoute
   '/_authed/lists/': typeof AuthedListsIndexRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/home'
     | '/profile'
+    | '/invite/$token'
     | '/lists/$listId'
     | '/recipes/$recipeId'
     | '/lists/'
@@ -124,6 +134,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/home'
     | '/profile'
+    | '/invite/$token'
     | '/lists/$listId'
     | '/recipes/$recipeId'
     | '/lists'
@@ -136,6 +147,7 @@ export interface FileRouteTypes {
     | '/_authed/admin'
     | '/_authed/home'
     | '/_authed/profile'
+    | '/_authed/invite/$token'
     | '/_authed/lists/$listId'
     | '/_authed/recipes/$recipeId'
     | '/_authed/lists/'
@@ -192,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedProfileRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/invite/$token': {
+      id: '/_authed/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof AuthedInviteTokenRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/lists/': {
       id: '/_authed/lists/'
       path: '/lists'
@@ -227,6 +246,7 @@ interface AuthedRouteChildren {
   AuthedAdminRoute: typeof AuthedAdminRoute
   AuthedHomeRoute: typeof AuthedHomeRoute
   AuthedProfileRoute: typeof AuthedProfileRoute
+  AuthedInviteTokenRoute: typeof AuthedInviteTokenRoute
   AuthedListsListIdRoute: typeof AuthedListsListIdRoute
   AuthedRecipesRecipeIdRoute: typeof AuthedRecipesRecipeIdRoute
   AuthedListsIndexRoute: typeof AuthedListsIndexRoute
@@ -237,6 +257,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAdminRoute: AuthedAdminRoute,
   AuthedHomeRoute: AuthedHomeRoute,
   AuthedProfileRoute: AuthedProfileRoute,
+  AuthedInviteTokenRoute: AuthedInviteTokenRoute,
   AuthedListsListIdRoute: AuthedListsListIdRoute,
   AuthedRecipesRecipeIdRoute: AuthedRecipesRecipeIdRoute,
   AuthedListsIndexRoute: AuthedListsIndexRoute,

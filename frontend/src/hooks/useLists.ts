@@ -1,25 +1,35 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  acceptInvite,
   addRecipeToList,
+  createInvite,
   createList,
   deleteList,
+  getInvite,
   getList,
   getLists,
+  removeMember,
   removeRecipeFromList,
+  revokeInvite,
+  setMemberRole,
   updateList,
   type ListInput,
 } from "@/api/lists";
 
 export const LISTS_KEY = ["lists"] as const;
 
-/** All of the user's lists (with counts). */
-export function useLists() {
-  return useQuery({ queryKey: LISTS_KEY, queryFn: getLists });
-}
+/** All of the user's lists (with counts). Also used by route loaders, so a page opens with its data. */
+export const listsQuery = () => queryOptions({ queryKey: LISTS_KEY, queryFn: getLists });
 
 /** One list with its recipes. */
+export const listQuery = (id: string) => queryOptions({ queryKey: [...LISTS_KEY, id], queryFn: () => getList(id) });
+
+export function useLists() {
+  return useQuery(listsQuery());
+}
+
 export function useList(id: string) {
-  return useQuery({ queryKey: [...LISTS_KEY, id], queryFn: () => getList(id) });
+  return useQuery(listQuery(id));
 }
 
 /** After any list change: lists, the list pages and saved recipes (their "in lists") may be stale. */
@@ -67,4 +77,45 @@ export function useSetRecipeInList() {
       inList ? addRecipeToList(listId, recipeId) : removeRecipeFromList(listId, recipeId),
     onSuccess: refresh,
   });
+}
+
+/** The list's invite link token (owner): made on first use, then the same one until it's turned off. */
+export function useCreateInvite(listId: string) {
+  const refresh = useRefreshLists();
+  return useMutation({ mutationFn: () => createInvite(listId), onSuccess: refresh });
+}
+
+/** Turn the invite link off (owner). */
+export function useRevokeInvite(listId: string) {
+  const refresh = useRefreshLists();
+  return useMutation({ mutationFn: () => revokeInvite(listId), onSuccess: refresh });
+}
+
+/** Make a member a viewer or an editor (owner). */
+export function useSetMemberRole(listId: string) {
+  const refresh = useRefreshLists();
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: "viewer" | "editor" }) => setMemberRole(listId, userId, role),
+    onSuccess: refresh,
+  });
+}
+
+/** Remove someone (owner), or leave the list (your own id). */
+export function useRemoveMember(listId: string) {
+  const refresh = useRefreshLists();
+  return useMutation({ mutationFn: (userId: string) => removeMember(listId, userId), onSuccess: refresh });
+}
+
+/** What an invite link opens, before joining. */
+export const inviteQuery = (token: string) =>
+  queryOptions({ queryKey: ["invite", token], queryFn: () => getInvite(token), retry: false });
+
+export function useInvite(token: string) {
+  return useQuery(inviteQuery(token));
+}
+
+/** Join a list through its invite link. */
+export function useAcceptInvite() {
+  const refresh = useRefreshLists();
+  return useMutation({ mutationFn: (token: string) => acceptInvite(token), onSuccess: refresh });
 }
