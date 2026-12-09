@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { TopBar } from "@/components/TopBar";
 import { ExtractRecipeDialog } from "@/components/ExtractRecipeDialog";
 import { RecipeForm } from "@/components/RecipeForm";
 import { useExtractRecipe } from "@/hooks/useExtractRecipe";
@@ -12,18 +13,21 @@ function HomePage() {
   const extract = useExtractRecipe();
 
   return (
-    <div className="page-narrow flex flex-col gap-6">
-      <h1 className="text-xl font-semibold">Get a recipe</h1>
-      <RecipeForm pending={extract.isPending} onSubmit={(url) => extract.start(url)} />
+    <div className="flex flex-col gap-6">
+      <TopBar title="Home" />
+      <div className="page-narrow flex flex-col gap-6">
+        <h2 className="text-xl font-semibold">Get a recipe</h2>
+        <RecipeForm pending={extract.isPending} onSubmit={(url) => extract.start(url)} />
 
-      <ExtractRecipeDialog
-        // stays open (spinner) until the recipe page has opened
-        open={extract.isPending || extract.isSuccess || Boolean(extract.error)}
-        statuses={extract.statuses}
-        error={extract.error}
-        onCancel={extract.cancel}
-        onClose={extract.reset}
-      />
+        <ExtractRecipeDialog
+          // stays open (spinner) until the recipe page has opened
+          open={extract.isPending || extract.isSuccess || Boolean(extract.error)}
+          statuses={extract.statuses}
+          error={extract.error}
+          onCancel={extract.cancel}
+          onClose={extract.reset}
+        />
+      </div>
     </div>
   );
 }

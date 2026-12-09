@@ -1,8 +1,7 @@
-import type { ReactNode } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { TopBar } from "@/components/TopBar";
 import { motion } from "motion/react";
 import { z } from "zod";
-import { BackButton } from "@/components/BackButton";
 import { AddToListDialog } from "@/components/lists/AddToListDialog";
 import { RecipeResult } from "@/components/RecipeResult";
 import { savedRecipeQuery, useSavedRecipe } from "@/hooks/useSavedRecipes";
@@ -26,66 +25,69 @@ function SavedRecipePage() {
   const { already } = Route.useSearch();
   const recipe = useSavedRecipe(recipeId);
   const lists = recipe.data?.lists ?? [];
-  // Back to wherever it was opened from (a list, saved recipes...), or saved recipes
-  const back = <BackButton to="/recipes" history />;
 
   return (
-    <div className="page-narrow flex flex-col gap-4">
-      {already ? (
-        <motion.p
-          role="status"
-          initial={{ opacity: 0, y: -8, rotate: -2 }}
-          animate={{ opacity: 1, y: 0, rotate: -1 }}
-          transition={{ type: "spring", visualDuration: 0.3, bounce: 0.4 }}
-          className="w-fit rounded-xl border-2 border-ink bg-doodle-lemon px-3 py-2 text-sm font-semibold shadow-doodle-sm"
-        >
-          You already saved this recipe, so here it is.
-        </motion.p>
-      ) : null}
+    <div className="flex flex-col gap-4">
+      <TopBar title="Recipe" backTo="/recipes" />
+      <div className="page-narrow flex flex-col gap-4">
+        {already ? (
+          <motion.p
+            role="status"
+            initial={{ opacity: 0, y: -8, rotate: -2 }}
+            animate={{ opacity: 1, y: 0, rotate: -1 }}
+            transition={{ type: "spring", visualDuration: 0.3, bounce: 0.4 }}
+            className="w-fit rounded-xl border-2 border-ink bg-doodle-lemon px-3 py-2 text-sm font-semibold shadow-doodle-sm"
+          >
+            You already saved this recipe, so here it is.
+          </motion.p>
+        ) : null}
 
-      {recipe.isPending ? <RecipeSkeleton back={back} /> : null}
-      {recipe.isError ? (
-        <div className="flex flex-col items-start gap-3">
-          {back}
-          <p className="text-sm font-semibold text-destructive">{recipe.error.message}</p>
-        </div>
-      ) : null}
+        {recipe.isPending ? <RecipeSkeleton /> : null}
+        {recipe.isError ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm font-semibold text-destructive">{recipe.error.message}</p>
+          </div>
+        ) : null}
 
-      {recipe.data ? (
-        <RecipeResult
-          recipe={recipe.data.data}
-          overlay={back}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Someone else's recipe, opened through a list shared with you: only its owner saves it to lists */}
-              {recipe.data.isMine ? (
-                <AddToListDialog recipeId={recipe.data.id} recipeImage={recipe.data.image} inLists={lists} showLabel buttonSize="lg" />
-              ) : null}
-              {lists.map((list) => (
-                <Link
-                  key={list.id}
-                  to="/lists/$listId"
-                  params={{ listId: list.id }}
-                  className="rounded-full border-2 border-ink bg-paper px-3 py-1 text-xs font-bold shadow-doodle-sm transition-transform hover:-translate-y-0.5"
-                >
-                  {list.name}
-                </Link>
-              ))}
-            </div>
-          }
-        />
-      ) : null}
+        {recipe.data ? (
+          <RecipeResult
+            recipe={recipe.data.data}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Someone else's recipe, opened through a list shared with you: only its owner saves it to lists */}
+                {recipe.data.isMine ? (
+                  <AddToListDialog
+                    recipeId={recipe.data.id}
+                    recipeImage={recipe.data.image}
+                    inLists={lists}
+                    showLabel
+                    buttonSize="lg"
+                  />
+                ) : null}
+                {lists.map((list) => (
+                  <Link
+                    key={list.id}
+                    to="/lists/$listId"
+                    params={{ listId: list.id }}
+                    className="rounded-full border-2 border-ink bg-paper px-3 py-1 text-xs font-bold shadow-doodle-sm transition-transform hover:-translate-y-0.5"
+                  >
+                    {list.name}
+                  </Link>
+                ))}
+              </div>
+            }
+          />
+        ) : null}
+      </div>
     </div>
   );
 }
 
 /** Pulsing shapes in the page's layout while the recipe loads. */
-function RecipeSkeleton({ back }: { back: ReactNode }) {
+function RecipeSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-label="Loading recipe">
-      <div className="relative aspect-4/3 animate-pulse rounded-3xl border-2 border-ink/20 bg-muted sm:aspect-video">
-        <div className="absolute top-3 left-3">{back}</div>
-      </div>
+      <div className="aspect-4/3 animate-pulse rounded-3xl border-2 border-ink/20 bg-muted sm:aspect-video" />
       <div className="flex flex-col gap-2">
         <div className="h-9 w-3/4 animate-pulse rounded-lg bg-muted" />
         <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />

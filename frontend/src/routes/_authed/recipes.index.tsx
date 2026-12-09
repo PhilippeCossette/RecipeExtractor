@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { TopBar } from "@/components/TopBar";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { AddToListDialog } from "@/components/lists/AddToListDialog";
 import { RecipeCard } from "@/components/RecipeCard";
@@ -31,7 +32,7 @@ function RecipesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-3xl">Saved recipes</h1>
+      <TopBar title="Recipes" />
 
       {recipes.isPending ? <p className="text-sm font-semibold text-ink/60">Loading...</p> : null}
       {recipes.isError ? <p className="text-sm font-semibold text-destructive">{recipes.error.message}</p> : null}

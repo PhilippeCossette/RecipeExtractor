@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { SketchIcon } from "sketchicon";
 import { ArrowUpRight01Icon } from "@sketchicon/hugeicons";
 import { cn } from "cn";
-import { BackButton } from "./BackButton";
+import { TopBar } from "@/components/TopBar";
 
 /** The doodle pastels, in order. Cycle through them so neighbouring cards differ. */
 export const STACK_COLORS = [
@@ -22,17 +22,11 @@ export const stackColor = (index: number) => STACK_COLORS[Math.max(index, 0) % S
 /** Corner radius (px) of a card in the stack. */
 const RADIUS = 28;
 
-export function CardStack({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function CardStack({ children, className }: { children: ReactNode; className?: string }) {
   return <ul className={cn("flex flex-col", className)}>{children}</ul>;
 }
 
-/** The white circle on the left of a card or page header: an icon or a cover image. */
+/** The white circle on the left of a card: an icon or a cover image. */
 function Leading({ children }: { children: ReactNode }) {
   return (
     <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-ink bg-paper">
@@ -90,23 +84,21 @@ export function StackCard({
 }
 
 /**
- * A page opened from a stack card: the card's colour fills the screen, with a back button,
- * the same icon and title as the card, optional `actions` on the right, then the content.
+ * A page opened from a stack card: the card's colour fills the screen, with the top bar
+ * (back, title, profile), then a row with the `subtitle` and the `actions`, then the content.
  */
 export function StackPage({
   backTo,
   title,
   subtitle,
-  leading,
   color = STACK_COLORS[1],
   actions,
   children,
 }: {
-  /** Where the back button goes. */
+  /** Where the back button goes when there's no previous page. */
   backTo: LinkProps["to"];
   title: ReactNode;
   subtitle?: ReactNode;
-  leading?: ReactNode;
   color?: string;
   /** Buttons on the right of the header (e.g. Edit, Delete). */
   actions?: ReactNode;
@@ -128,15 +120,13 @@ export function StackPage({
             document.body,
           )}
 
-      <header className="flex items-center gap-3">
-        <BackButton to={backTo} />
-        {leading ? <Leading>{leading}</Leading> : null}
-        <span className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl">{title}</h1>
-          {subtitle ? <span className="block truncate text-sm font-semibold text-ink/70">{subtitle}</span> : null}
-        </span>
-        {actions ? <div className="flex shrink-0 gap-2">{actions}</div> : null}
-      </header>
+      <TopBar title={title} backTo={backTo} />
+      {subtitle || actions ? (
+        <div className="flex min-h-11 items-center gap-3">
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink/70">{subtitle}</span>
+          {actions ? <div className="flex shrink-0 gap-2">{actions}</div> : null}
+        </div>
+      ) : null}
 
       {children}
     </div>

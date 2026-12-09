@@ -4,7 +4,6 @@ import { SketchIcon } from "sketchicon";
 import { Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon, UserGroupIcon } from "@sketchicon/hugeicons";
 import { StackPage } from "@/components/CardStack";
 import { ListForm } from "@/components/lists/ListForm";
-import { ListIcon } from "@/components/lists/ListIcon";
 import { AvatarStack } from "@/components/lists/PersonAvatar";
 import { ShareListSheet } from "@/components/lists/ShareListSheet";
 import {
@@ -35,7 +34,6 @@ import {
   useUpdateList,
 } from "@/hooks/useLists";
 import type { RecipeListDetail } from "@/types/list";
-import { recipesLabel } from "@/utils";
 import { filterRecipes, RecipeFiltersSearchSchema, type RecipeFilters } from "@/utils/recipeFilters";
 import { NoMatches, RecipeFilterBar } from "@/components/RecipeFilterBar";
 
@@ -76,25 +74,20 @@ function ListPage() {
   // The list's own colour, or the one for its position (same as its card on /lists).
   const color = l?.color ?? summary?.color;
   const shown = filterRecipes(l?.recipes ?? [], filters);
+  const menu =
+    l && session ? (
+      <ListMenu list={l} color={listColorKey(color, index >= 0 ? index : 1)} currentUserId={session.user.id} />
+    ) : null;
 
   return (
     <StackPage
       backTo="/lists"
       title={l?.name ?? summary?.name ?? "List"}
-      subtitle={
-        l
-          ? l.permissions.isOwner
-            ? recipesLabel(l.recipes.length)
-            : `${recipesLabel(l.recipes.length)} · Shared by ${l.people[0]?.name ?? "someone"}`
-          : "Loading..."
-      }
+      // The recipe count is on the filter bar, so only say who shared it
+      subtitle={l && !l.permissions.isOwner ? `Shared by ${l.people[0]?.name ?? "someone"}` : undefined}
       color={listColorClass(color, index >= 0 ? index : 1)}
-      leading={<ListIcon coverImages={summary?.coverImages} />}
-      actions={
-        l && session ? (
-          <ListMenu list={l} color={listColorKey(color, index >= 0 ? index : 1)} currentUserId={session.user.id} />
-        ) : null
-      }
+      // No recipes means no search bar: the menu sits on its own row then
+      actions={l && l.recipes.length === 0 ? menu : null}
     >
       {list.isError ? (
         <p className="text-destructive text-sm">{list.error.message}</p>
@@ -110,7 +103,13 @@ function ListPage() {
       ) : null}
 
       {l && l.recipes.length > 0 ? (
-        <RecipeFilterBar value={filters} onChange={setFilters} recipes={l.recipes} shown={shown.length} />
+        <RecipeFilterBar
+          value={filters}
+          onChange={setFilters}
+          recipes={l.recipes}
+          shown={shown.length}
+          actions={menu}
+        />
       ) : null}
       {l && l.recipes.length > 0 && shown.length === 0 ? (
         <NoMatches onClear={() => setFilters({ q: undefined, source: undefined, time: undefined })} />
@@ -178,7 +177,7 @@ function ListMenu({
           <button
             type="button"
             aria-label="List options"
-            className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink bg-paper shadow-doodle-sm transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:shadow-none data-[state=open]:translate-y-0.5 data-[state=open]:shadow-none"
+            className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-ink bg-paper shadow-doodle-sm transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:shadow-none data-[state=open]:translate-y-0.5 data-[state=open]:shadow-none"
           >
             <SketchIcon icon={MoreHorizontalIcon} size={22} aria-hidden />
           </button>

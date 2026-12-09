@@ -36,7 +36,8 @@ function AuthedLayout() {
   return (
     <div className="min-h-svh">
       <AppNav />
-      <main className="container-wide pt-6 pb-28 sm:pt-10">
+      {/* Each page starts with its own <TopBar> (back, title, profile) */}
+      <main className="container-wide pt-3 pb-28 sm:pt-5">
         {/* The key changes on every page, so the new page fades and slides in. */}
         <motion.div
           key={pathname}

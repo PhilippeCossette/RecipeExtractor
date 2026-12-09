@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { TopBar } from "@/components/TopBar";
 import { z } from "zod";
 import { CostTable } from "@/components/admin/CostTable";
 import { PeriodForm } from "@/components/admin/PeriodForm";
@@ -38,8 +39,8 @@ function AdminPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">API costs</h1>
+      <TopBar title="API costs" backTo="/home" />
+      <div className="flex items-center justify-end gap-2">
         <PeriodForm days={days} onChange={(value) => navigate({ search: { days: value } })} />
       </div>
 

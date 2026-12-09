@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { SketchIcon, type SketchGeometry } from "sketchicon";
 import {
   Clock01Icon,
@@ -54,12 +54,15 @@ export function RecipeFilterBar({
   onChange,
   recipes,
   shown,
+  actions,
 }: {
   value: RecipeFilters;
   onChange: (patch: Partial<RecipeFilters>) => void;
   recipes: readonly { sourceUrl: string | null }[];
   /** How many match. */
   shown: number;
+  /** Extra buttons after Sort, on the search row (e.g. a list's "⋯" menu). */
+  actions?: ReactNode;
 }) {
   const counts = countBySource(recipes);
   // Only offer sources the recipes come from, and only when there's more than one
@@ -78,6 +81,7 @@ export function RecipeFilterBar({
           className="flex-1"
         />
         <SortMenu sort={value.sort ?? "newest"} onChange={(sort) => onChange({ sort: sort === "newest" ? undefined : sort })} />
+        {actions}
       </div>
 
       {/* One scrolling row on phones (edge to edge), wraps on wider screens */}
