@@ -88,12 +88,14 @@ test("add recipes to lists; adding twice changes nothing; one recipe in several 
 
   const asian = await call("mia", `/lists/${asianId}`);
   assert.deepEqual(asian.body.list.recipes.map((r) => r.title).sort(), ["Pad Thai", "Pho"]);
-  assert.deepEqual(asian.body.list.permissions, { edit: true, isOwner: true });
+  assert.deepEqual(asian.body.list.permissions, { view: true, edit: true, manage: true, isOwner: true, role: "owner" });
   assert.equal(asian.body.list.shareId, undefined); // not exposed until sharing exists
 
   const lists = (await call("mia", "/lists")).body.lists;
   assert.deepEqual(lists.map((l) => [l.name, l.recipeCount]), [["Asian", 2], ["Quick", 1]]);
   assert.equal(lists[0].coverImage, "https://cdn/pho.jpg");
+  assert.deepEqual(lists[0].coverImages, ["https://cdn/pho.jpg"]); // Pad Thai has no photo: skipped
+  assert.deepEqual(lists[1].coverImages, ["https://cdn/pho.jpg"]);
 
   // The recipe page knows its lists
   const recipe = await call("mia", `/recipes/${pho}`);
@@ -150,9 +152,28 @@ test("signed out -> 401; bad ids -> 400", async () => {
   assert.equal((await call("mia", "/lists/not-a-uuid")).status, 400);
 });
 
-test("listPermissions: only the owner, for now", () => {
+test("listPermissions: owner, editor, viewer, nobody", () => {
   const list = { ownerId: "u1", visibility: "private" };
-  assert.deepEqual(listPermissions(list, "u1"), { view: true, edit: true, isOwner: true });
-  assert.deepEqual(listPermissions(list, "u2"), { view: false, edit: false, isOwner: false });
-  assert.deepEqual(listPermissions(list, null), { view: false, edit: false, isOwner: false });
+  const none = { view: false, edit: false, manage: false, isOwner: false, role: null };
+  assert.deepEqual(listPermissions(list, "u1"), { view: true, edit: true, manage: true, isOwner: true, role: "owner" });
+  assert.deepEqual(listPermissions({ ...list, memberRole: "editor" }, "u2"), { ...none, view: true, edit: true, role: "editor" });
+  assert.deepEqual(listPermissions({ ...list, memberRole: "viewer" }, "u2"), { ...none, view: true, role: "viewer" });
+  assert.deepEqual(listPermissions(list, "u2"), none);
+  assert.deepEqual(listPermissions(list, null), none);
+});
+
+test("stored recipe photo: served without sign-in, cached, 404 when there's none", async () => {
+  // Pho's photo (https://cdn/pho.jpg) couldn't be copied, so it kept its link (see above); Pad Thai has no photo yet.
+  assert.equal((await call("nobody", `/recipes/${padThai}/image`)).status, 404);
+
+  // A copy as storeRecipeImage keeps it
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  await pg.query("insert into recipe_image (recipe_id, content_type, bytes, data) values ($1, 'image/jpeg', $2, $3)", [padThai, jpeg.length, jpeg]);
+  const res = await fetch(`${base}/recipes/${padThai}/image`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "image/jpeg");
+  assert.match(res.headers.get("cache-control"), /immutable/);
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), jpeg);
+
+  assert.equal((await fetch(`${base}/recipes/not-a-uuid/image`)).status, 400);
 });

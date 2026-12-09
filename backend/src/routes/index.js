@@ -5,6 +5,7 @@ import extractRoutes from "./extract.routes.js";
 import healthRoutes from "./health.routes.js";
 import ingredientsRoutes from "./ingredients.routes.js";
 import instagramRoutes from "./instagram.routes.js";
+import invitesRoutes from "./invites.routes.js";
 import listsRoutes from "./lists.routes.js";
 import meRoutes from "./me.routes.js";
 import recipeRoutes from "./recipe.routes.js";
@@ -36,6 +37,7 @@ router.get("/", (req, res) => {
       "GET /recipes?limit=&offset=": "Your saved recipes, newest first (needs sign-in)",
       "POST /recipes { recipe }": "Save a recipe returned by /extract, /tiktok, /instagram, /youtube or /video (needs sign-in)",
       "GET /recipes/:id": "One saved recipe with all its data (needs sign-in)",
+      "GET /recipes/:id/image": "The saved recipe's photo (our own copy, so it never expires)",
       "DELETE /recipes/:id": "Delete a saved recipe (needs sign-in)",
       "GET /lists": "Your recipe lists with recipe counts (needs sign-in)",
       "POST /lists { name, description? }": "Create a list, e.g. Asian, Quick (needs sign-in)",
@@ -44,6 +46,12 @@ router.get("/", (req, res) => {
       "DELETE /lists/:id": "Delete a list; its recipes stay saved (needs sign-in)",
       "PUT /lists/:id/recipes/:recipeId": "Add a saved recipe to a list (needs sign-in)",
       "DELETE /lists/:id/recipes/:recipeId": "Take a recipe out of a list (needs sign-in)",
+      "POST /lists/:id/invite": "The list's invite link token, made on first use (owner)",
+      "DELETE /lists/:id/invite": "Turn the invite link off; people who joined stay (owner)",
+      "PATCH /lists/:id/members/:userId { role }": "Make a member a viewer or an editor (owner)",
+      "DELETE /lists/:id/members/:userId": "Remove a member (owner), or leave a shared list (your own id)",
+      "GET /invites/:token": "What a list invite link opens, before joining (needs sign-in)",
+      "POST /invites/:token/accept": "Join a list through its invite link, as a viewer (needs sign-in)",
       "GET /admin/costs/summary?days=30": "API spending totals by service, day, route and user (admins only)",
       "GET /admin/costs/requests?limit=&offset=": "Each request's cost, newest first (admins only)",
     },
@@ -66,6 +74,7 @@ router.use("/ingredients", ingredientsRoutes);
 router.use("/health", healthRoutes);
 router.use("/me", meRoutes);
 router.use("/recipes", recipesRoutes);
+router.use("/invites", invitesRoutes);
 router.use("/lists", listsRoutes);
 router.use("/admin", adminRoutes);
 

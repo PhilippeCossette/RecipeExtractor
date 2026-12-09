@@ -4,8 +4,8 @@ import { user } from "./auth.schema.js";
 import { recipe } from "./recipes.schema.js";
 
 /**
- * A user's recipe list ("Asian", "Quick"...). `visibility` and `shareId` are reserved for sharing
- * (always "private" / empty today). Access rules live in services/lists/listAccess.js.
+ * A user's recipe list ("Asian", "Quick"...). Access rules live in services/lists/listAccess.js.
+ * `shareId` is the list's invite link token (null = no working link); `visibility` is still unused.
  */
 export const recipeList = pgTable(
   "recipe_list",
@@ -40,9 +40,31 @@ export const recipeListItem = pgTable(
     recipeId: uuid("recipe_id")
       .notNull()
       .references(() => recipe.id, { onDelete: "cascade" }),
-    // Always the owner today; kept for shared editing.
+    // Who put it there (the owner or an editor of a shared list).
     addedBy: text("added_by").references(() => user.id, { onDelete: "set null" }),
     addedAt: timestamp("added_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.listId, t.recipeId] }), index("recipe_list_item_recipe_id_idx").on(t.recipeId)]
+);
+
+/** The roles a member can have. The owner isn't a member: they own the list (recipe_list.owner_id). */
+export const LIST_MEMBER_ROLES = ["viewer", "editor"];
+
+/**
+ * People a list is shared with (they joined through its invite link). "viewer" sees the list and opens
+ * its recipes; "editor" can also add and remove recipes. Only the owner renames, deletes or manages members.
+ */
+export const recipeListMember = pgTable(
+  "recipe_list_member",
+  {
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => recipeList.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("viewer"),
+    joinedAt: timestamp("joined_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.listId, t.userId] }), index("recipe_list_member_user_id_idx").on(t.userId)]
 );

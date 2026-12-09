@@ -5,7 +5,7 @@ import { getListIfAllowed } from "./listAccess.js";
 
 /**
  * Put a saved recipe in a list. Adding it twice is fine (nothing changes).
- * The recipe must be the user's own. Returns { added: true } when new, { added: false } when it was already there,
+ * The recipe must be the user's own (an editor of a shared list adds their own recipes). Returns { added: true } when new, { added: false } when it was already there,
  * or null when the list isn't found / not editable.
  */
 export async function addRecipeToList(userId, listId, recipeId) {
