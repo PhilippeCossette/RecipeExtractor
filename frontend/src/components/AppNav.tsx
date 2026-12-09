@@ -130,18 +130,24 @@ export function AppNav() {
             <AddRecipeButton open={menuOpen} onOpenChange={setMenuOpen} />
           </div>
 
-          <ul className="relative flex w-full justify-around">
+          {/* Grid: each tab gets an equal column around a fixed middle column for the "+",
+              so the tabs never slide under it on narrow phones */}
+          <ul className="relative grid w-full grid-cols-[1fr_1fr_auto_1fr_1fr] items-center">
             {LINKS.map(({ to, label, icon, color }, i) => {
               const active = to === activeTo;
               return (
                 <Fragment key={to}>
-                  {/* Gap in the middle for the "+" */}
+                  {/* Gap in the middle for the "+": the button's width plus a little room on each side */}
                   {i === middle && (
-                    <li aria-hidden style={{ width: NOTCH_RADIUS * 2 }} />
+                    <li
+                      aria-hidden
+                      className="w-20 sm:w-28"
+                      style={{ minWidth: NOTCH_RADIUS * 2 }}
+                    />
                   )}
 
                   <li
-                    className={` ${active ? ` max-w-40 ring-2 ring-ink rounded-md ${color}` : ""} relative px-2 py-2 `}
+                    className={` ${active ? ` max-w-40 ring-2 ring-ink rounded-md ${color}` : ""} relative justify-self-center px-2 py-2 `}
                   >
                     {/* Clips the nametag so it slides behind the bar; dimmed with the bar while the menu is open */}
                     <div

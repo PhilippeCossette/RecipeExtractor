@@ -157,7 +157,7 @@ export function AddRecipeButton({
         title="Add a recipe"
         onClick={() => onOpenChange(!open)}
         className={cn(
-          "shadow-doodle-round grid size-20 shrink-0 place-items-center rounded-full bg-doodle-action text-paper ring-2 ring-ink outline-none transition-all duration-200 hover:bg-doodle-action-hover focus-visible:scale-110 hover:scale-98 active:bg-doodle-action-active active:scale-90",
+          "shadow-doodle-round grid size-16 shrink-0 place-items-center sm:size-20 rounded-full bg-doodle-action text-paper ring-2 ring-ink outline-none transition-all duration-200 hover:bg-doodle-action-hover focus-visible:scale-110 hover:scale-98 active:bg-doodle-action-active active:scale-90",
           className,
         )}
       >
