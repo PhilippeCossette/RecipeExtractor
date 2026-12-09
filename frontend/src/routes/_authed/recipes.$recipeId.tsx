@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { motion } from "motion/react";
 import { z } from "zod";
 import { BackButton } from "@/components/BackButton";
 import { AddToListDialog } from "@/components/lists/AddToListDialog";
 import { RecipeResult } from "@/components/RecipeResult";
-import { Badge } from "@/components/ui/badge";
-import { useSavedRecipe } from "@/hooks/useSavedRecipes";
+import { savedRecipeQuery, useSavedRecipe } from "@/hooks/useSavedRecipes";
 
 const SearchSchema = z.object({
   already: z.boolean().optional().catch(undefined), // set when the link had been saved before
@@ -12,44 +13,88 @@ const SearchSchema = z.object({
 
 export const Route = createFileRoute("/_authed/recipes/$recipeId")({
   validateSearch: SearchSchema,
+  // Load the data before the page shows (instant when cached), so it never opens on "Loading...".
+  // .catch: if it fails, the page still opens and shows its own error.
+  loader: ({ context: { queryClient }, params }) =>
+    queryClient.ensureQueryData(savedRecipeQuery(params.recipeId)).catch(() => undefined),
   component: SavedRecipePage,
 });
 
-/** One saved recipe, with the lists it's in and "Add to list". */
+/** One saved recipe: photo, stats, ingredients and steps, with "Save to list" and the lists it's in. */
 function SavedRecipePage() {
   const { recipeId } = Route.useParams();
   const { already } = Route.useSearch();
   const recipe = useSavedRecipe(recipeId);
   const lists = recipe.data?.lists ?? [];
+  // Back to wherever it was opened from (a list, saved recipes...), or saved recipes
+  const back = <BackButton to="/recipes" history />;
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Back to wherever it was opened from (a list, saved recipes...), or saved recipes */}
-      <BackButton to="/recipes" history />
+    <div className="page-narrow flex flex-col gap-4">
       {already ? (
-        <p role="status" className="bg-muted rounded-md px-3 py-2 text-sm">
+        <motion.p
+          role="status"
+          initial={{ opacity: 0, y: -8, rotate: -2 }}
+          animate={{ opacity: 1, y: 0, rotate: -1 }}
+          transition={{ type: "spring", visualDuration: 0.3, bounce: 0.4 }}
+          className="w-fit rounded-xl border-2 border-ink bg-doodle-lemon px-3 py-2 text-sm font-semibold shadow-doodle-sm"
+        >
           You already saved this recipe, so here it is.
-        </p>
+        </motion.p>
       ) : null}
-      {recipe.isPending ? <p className="text-muted-foreground text-sm">Loading...</p> : null}
-      {recipe.isError ? <p className="text-destructive text-sm">{recipe.error.message}</p> : null}
+
+      {recipe.isPending ? <RecipeSkeleton back={back} /> : null}
+      {recipe.isError ? (
+        <div className="flex flex-col items-start gap-3">
+          {back}
+          <p className="text-sm font-semibold text-destructive">{recipe.error.message}</p>
+        </div>
+      ) : null}
+
       {recipe.data ? (
         <RecipeResult
           recipe={recipe.data.data}
+          overlay={back}
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              {/* Someone else's recipe, opened through a list shared with you: only its owner saves it to lists */}
+              {recipe.data.isMine ? (
+                <AddToListDialog recipeId={recipe.data.id} recipeImage={recipe.data.image} inLists={lists} showLabel buttonSize="lg" />
+              ) : null}
               {lists.map((list) => (
-                <Badge key={list.id} variant="secondary" asChild>
-                  <Link to="/lists/$listId" params={{ listId: list.id }}>
-                    {list.name}
-                  </Link>
-                </Badge>
+                <Link
+                  key={list.id}
+                  to="/lists/$listId"
+                  params={{ listId: list.id }}
+                  className="rounded-full border-2 border-ink bg-paper px-3 py-1 text-xs font-bold shadow-doodle-sm transition-transform hover:-translate-y-0.5"
+                >
+                  {list.name}
+                </Link>
               ))}
-              <AddToListDialog recipeId={recipe.data.id} inLists={lists} />
             </div>
           }
         />
       ) : null}
+    </div>
+  );
+}
+
+/** Pulsing shapes in the page's layout while the recipe loads. */
+function RecipeSkeleton({ back }: { back: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-6" aria-label="Loading recipe">
+      <div className="relative aspect-4/3 animate-pulse rounded-3xl border-2 border-ink/20 bg-muted sm:aspect-video">
+        <div className="absolute top-3 left-3">{back}</div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <div className="h-9 w-3/4 animate-pulse rounded-lg bg-muted" />
+        <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
+      </div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-16 animate-pulse rounded-2xl bg-muted" />
+        ))}
+      </div>
     </div>
   );
 }

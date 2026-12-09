@@ -6,9 +6,10 @@ import { getSession } from "@/lib/sessionQuery";
 /** Layout for signed-in pages ("_" adds no URL segment). Signed-out visitors go to /auth. */
 export const Route = createFileRoute("/_authed")({
   ssr: false, // the session cookie is checked in the browser
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, location }) => {
     const session = await getSession(context.queryClient);
-    if (!session) throw redirect({ to: "/auth" });
+    // Back to this page after signing in (e.g. a list invite link opened while signed out)
+    if (!session) throw redirect({ to: "/auth", search: { redirect: location.href } });
     return { session }; // child pages read it with Route.useRouteContext()
   },
   component: AuthedLayout,
@@ -17,9 +18,14 @@ export const Route = createFileRoute("/_authed")({
 /** Page transition settings: tweak these to change the feel. */
 const PAGE_TRANSITION = {
   /** How far (px) the new page slides up from. */
-  offsetY: 12,
+  offsetY: 8,
+  /**
+   * Opacity the new page starts at. Not 0: the old page is gone the moment the route changes,
+   * so starting from invisible flashes an empty screen between pages.
+   */
+  fromOpacity: 0.4,
   /** Length of the fade/slide in seconds. */
-  duration: 0.25,
+  duration: 0.2,
 };
 
 function AuthedLayout() {
@@ -30,11 +36,11 @@ function AuthedLayout() {
   return (
     <div className="min-h-svh">
       <AppNav />
-      <main className="container-page pt-6 pb-28 sm:pt-10">
+      <main className="container-wide pt-6 pb-28 sm:pt-10">
         {/* The key changes on every page, so the new page fades and slides in. */}
         <motion.div
           key={pathname}
-          initial={{ opacity: 0, y: reduceMotion ? 0 : PAGE_TRANSITION.offsetY }}
+          initial={{ opacity: reduceMotion ? 1 : PAGE_TRANSITION.fromOpacity, y: reduceMotion ? 0 : PAGE_TRANSITION.offsetY }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: PAGE_TRANSITION.duration, ease: "easeOut" }}
         >
