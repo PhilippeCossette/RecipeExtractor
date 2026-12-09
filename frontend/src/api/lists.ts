@@ -1,7 +1,7 @@
 import type { RecipeList, RecipeListDetail } from "@/types/list";
 import { apiRequest } from "./apiRequest";
 
-export type ListInput = { name: string; description?: string | null };
+export type ListInput = { name: string; description?: string | null; color?: string | null };
 
 const listPath = (id: string) => `/lists/${encodeURIComponent(id)}`;
 

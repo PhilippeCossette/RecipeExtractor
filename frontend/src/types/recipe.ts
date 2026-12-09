@@ -29,7 +29,11 @@ export type RecipeResponse = {
   description?: string | null;
   author?: string | null;
   image?: string | null;
-  timesMinutes?: { prep: number | null; cook: number | null; total: number | null };
+  timesMinutes?: {
+    prep: number | null;
+    cook: number | null;
+    total: number | null;
+  };
   yield?: string | null;
   servings?: number | null;
   ingredients?: string[];
@@ -45,6 +49,13 @@ export type SavedRecipeSummary = {
   sourceUrl: string | null;
   siteName: string | null;
   image: string | null;
+  timesMinutes: {
+    prep: number | null;
+    cook: number | null;
+    total: number | null;
+  };
+  yield: string | null;
+  ingredientsCount: number;
   createdAt: string;
 };
 

@@ -87,6 +87,52 @@ test("heuristic: Ingredients heading followed by a list", () => {
   assert.equal(r.instructions.length, 2);
 });
 
+test("heuristic: <br> ingredient lines and <p> steps, ignoring the sidebar list", () => {
+  // Same layout as chefmichaelsmith.com (no JSON-LD, theme markup, category widget in the sidebar)
+  const html = page(
+    `<h1>Thai Coconut Curry Soup</h1>
+     <div class="ingredients"><h3>Ingredients</h3><p>2 cans of coconut milk<br>
+     1 tablespoon of Thai curry paste<br>
+     2 chicken breasts, thinly sliced</p></div>
+     <div class="procedure"><h3 class="procedure">Procedure</h3>
+       <p>Melt the cream and fry the curry paste.</p>
+       <p>Add the chicken and cook through.</p></div>
+     <div class="variations"><h3>Variation</h3><p>Use shrimp instead.</p></div>
+     <aside><div class="widget"><h4>Recipe Types</h4><ul><li>Bacon (20)</li><li>Beef (24)</li></ul></div></aside>`
+  );
+  const r = extractRecipeFromHtml(html);
+  assert.equal(r.extractionMethod, "heuristic");
+  assert.equal(r.title, "Thai Coconut Curry Soup");
+  assert.deepEqual(r.ingredients, [
+    "2 cans of coconut milk",
+    "1 tablespoon of Thai curry paste",
+    "2 chicken breasts, thinly sliced",
+  ]);
+  assert.deepEqual(r.instructions.map((s) => s.text), [
+    "Melt the cream and fry the curry paste.",
+    "Add the chicken and cook through.",
+  ]);
+});
+
+test("heuristic: never jumps past the section to a list elsewhere on the page", () => {
+  const html = page(
+    `<h3>Ingredients</h3><p>See the video.</p><h3>Comments</h3>
+     <div class="widget"><ul><li>Bacon (20)</li><li>Beef (24)</li></ul></div>`
+  );
+  const r = extractRecipeFromHtml(html);
+  assert.equal(r.found, false);
+});
+
+test("heuristic: <p><strong>Ingredients</strong></p> followed by lines", () => {
+  const html = page(
+    `<p><strong>Ingredients</strong></p><p>1 cup flour<br>2 eggs</p>
+     <p><strong>Instructions</strong></p><p>Mix.</p><p>Bake.</p>`
+  );
+  const r = extractRecipeFromHtml(html);
+  assert.deepEqual(r.ingredients, ["1 cup flour", "2 eggs"]);
+  assert.equal(r.instructions.length, 2);
+});
+
 test("no recipe", () => {
   const r = extractRecipeFromHtml(page("<p>Just an article about pancakes.</p>"), "https://x.com");
   assert.deepEqual(r, { found: false, sourceUrl: "https://x.com", reason: "No recipe data found on this page." });

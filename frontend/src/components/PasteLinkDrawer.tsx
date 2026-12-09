@@ -11,13 +11,24 @@ import {
   YoutubeIcon,
 } from "@sketchicon/hugeicons";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Spinner } from "@/components/ui/spinner";
 import { useAppForm } from "@/hooks/useAppForm";
-import { RecipeNotFoundError, useExtractRecipe } from "@/hooks/useExtractRecipe";
+import {
+  RecipeNotFoundError,
+  useExtractRecipe,
+} from "@/hooks/useExtractRecipe";
 import type { RecipeSource } from "@/types/recipe";
 import { detectSource, normalizeUrlInput } from "@/utils";
-import { RecipeLinkSchema, type RecipeLinkValues } from "@/validators/recipeLink.validator";
+import {
+  RecipeLinkSchema,
+  type RecipeLinkValues,
+} from "@/validators/recipeLink.validator";
 
 /** How hand-drawn the icons look: 0 = clean, 1.5 = default, ~3 = very wobbly. */
 const ICON_ROUGHNESS = 3;
@@ -26,20 +37,36 @@ const ICON_ROUGHNESS = 3;
 const CARD_COLOR = "bg-doodle-lilac";
 
 /** How each kind of link is shown once it's detected. */
-const SOURCES: Record<RecipeSource, { label: string; icon: SketchGeometry; color: string }> = {
+const SOURCES: Record<
+  RecipeSource,
+  { label: string; icon: SketchGeometry; color: string }
+> = {
   tiktok: { label: "TikTok", icon: TiktokIcon, color: "bg-doodle-sky" },
-  instagram: { label: "Instagram", icon: InstagramIcon, color: "bg-doodle-pink" },
+  instagram: {
+    label: "Instagram",
+    icon: InstagramIcon,
+    color: "bg-doodle-pink",
+  },
   youtube: { label: "YouTube", icon: YoutubeIcon, color: "bg-doodle-lemon" },
-  website: { label: "Recipe website", icon: Globe02Icon, color: "bg-doodle-mint" },
+  website: {
+    label: "Recipe website",
+    icon: Globe02Icon,
+    color: "bg-doodle-mint",
+  },
 };
 
 /**
- * "Paste a link" as a doodle card that slides up from the bottom (shadcn Drawer).
- * Paste any link (or share text with a link in it): it shows what it detected (TikTok, Instagram,
- * YouTube or a website), then "Get recipe" shows each step in the same card and opens the saved
- * recipe when it's done. Drag the card down (or tap outside) to close it; that also cancels.
+ * "Paste a link" card that slides up from the bottom (shadcn Drawer).
+ * Shows the detected link type, then each extraction step, then opens the saved recipe.
+ * Closing it (drag down or tap outside) cancels the request.
  */
-export function PasteLinkDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function PasteLinkDrawer({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const extract = useExtractRecipe();
 
   const close = () => {
@@ -57,16 +84,29 @@ export function PasteLinkDrawer({ open, onOpenChange }: { open: boolean; onOpenC
   }, [open, isSuccess, reset, onOpenChange]);
 
   return (
-    <Drawer open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
+    <Drawer
+      open={open}
+      onOpenChange={(next) => (next ? onOpenChange(true) : close())}
+    >
       <DrawerContent className={`${CARD_COLOR} text-ink`}>
-        <div className="mx-auto flex w-full max-w-md flex-col gap-4 overflow-y-auto px-4 pt-3 pb-8">
+        <motion.div
+          layout
+          className="mx-auto flex w-full max-w-md flex-col justify-center h-120 gap-4 overflow-y-auto px-4 pt-3 pb-8"
+        >
           {/* Header: same row as the list cards */}
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink bg-paper">
-              <SketchIcon icon={Link04Icon} size={22} roughness={ICON_ROUGHNESS} aria-hidden />
+              <SketchIcon
+                icon={Link04Icon}
+                size={22}
+                roughness={ICON_ROUGHNESS}
+                aria-hidden
+              />
             </span>
             <div className="min-w-0 flex-1">
-              <DrawerTitle className="font-heading text-xl leading-tight font-semibold text-ink">Paste a link</DrawerTitle>
+              <DrawerTitle className="font-heading text-xl leading-tight font-semibold text-ink">
+                Paste a link
+              </DrawerTitle>
               <DrawerDescription className="text-xs font-semibold text-ink/70">
                 TikTok, Instagram, YouTube or any recipe website
               </DrawerDescription>
@@ -76,11 +116,14 @@ export function PasteLinkDrawer({ open, onOpenChange }: { open: boolean; onOpenC
           {extract.error ? (
             <ErrorPanel error={extract.error} onRetry={extract.reset} />
           ) : extract.isPending || extract.isSuccess ? (
-            <ProgressPanel statuses={extract.statuses.map((s) => s.message)} onCancel={extract.cancel} />
+            <ProgressPanel
+              statuses={extract.statuses.map((s) => s.message)}
+              onCancel={extract.cancel}
+            />
           ) : (
             <LinkForm onSubmit={(url) => extract.start(url)} />
           )}
-        </div>
+        </motion.div>
       </DrawerContent>
     </Drawer>
   );
@@ -93,10 +136,11 @@ function LinkForm({ onSubmit }: { onSubmit: (url: string) => void }) {
   const form = useAppForm({
     defaultValues,
     validators: { onSubmit: RecipeLinkSchema },
-    onSubmit: ({ value }) => onSubmit(normalizeUrlInput(value.url) ?? value.url.trim()),
+    onSubmit: ({ value }) =>
+      onSubmit(normalizeUrlInput(value.url) ?? value.url.trim()),
   });
 
-  /** Fill the box from the clipboard. Some browsers ask first, or don't allow it: then nothing happens. */
+  /** Fill the box from the clipboard (does nothing if the browser refuses). */
   const pasteFromClipboard = async () => {
     try {
       const text = await navigator.clipboard.readText();
@@ -146,10 +190,19 @@ function LinkForm({ onSubmit }: { onSubmit: (url: string) => void }) {
                   initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
                   animate={{ opacity: 1, scale: 1, rotate: -2 }}
                   exit={{ opacity: 0, scale: 0.6 }}
-                  transition={{ type: "spring", visualDuration: 0.3, bounce: 0.45 }}
+                  transition={{
+                    type: "spring",
+                    visualDuration: 0.3,
+                    bounce: 0.45,
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-1 text-xs font-bold ${SOURCES[source].color}`}
                 >
-                  <SketchIcon icon={SOURCES[source].icon} size={16} roughness={ICON_ROUGHNESS} aria-hidden />
+                  <SketchIcon
+                    icon={SOURCES[source].icon}
+                    size={16}
+                    roughness={ICON_ROUGHNESS}
+                    aria-hidden
+                  />
                   {SOURCES[source].label} link
                 </motion.span>
               ) : (
@@ -169,14 +222,25 @@ function LinkForm({ onSubmit }: { onSubmit: (url: string) => void }) {
       </form.Subscribe>
 
       <form.AppForm>
-        <form.SubmitButton label="Get recipe" pendingLabel="Getting recipe..." size="lg" block />
+        <form.SubmitButton
+          label="Get recipe"
+          pendingLabel="Getting recipe..."
+          size="lg"
+          block
+        />
       </form.AppForm>
     </form>
   );
 }
 
 /** While the recipe is being fetched: the steps done so far, the current one, and Cancel. */
-function ProgressPanel({ statuses, onCancel }: { statuses: string[]; onCancel: () => void }) {
+function ProgressPanel({
+  statuses,
+  onCancel,
+}: {
+  statuses: string[];
+  onCancel: () => void;
+}) {
   const current = statuses.at(-1);
   const done = statuses.slice(0, -1);
 
@@ -200,7 +264,9 @@ function ProgressPanel({ statuses, onCancel }: { statuses: string[]; onCancel: (
           {current ?? "Starting..."}
         </li>
       </ul>
-      <p className="text-xs font-semibold text-ink/60">Videos can take up to 30 seconds.</p>
+      <p className="text-xs font-semibold text-ink/60">
+        Videos can take up to 30 seconds.
+      </p>
       <Button variant="outline" onClick={onCancel}>
         Cancel
       </Button>
@@ -213,7 +279,12 @@ function ErrorPanel({ error, onRetry }: { error: Error; onRetry: () => void }) {
   return (
     <div className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-paper p-4 shadow-doodle">
       <p className="flex items-center gap-2 font-heading text-lg font-semibold">
-        <SketchIcon icon={Alert02Icon} size={20} roughness={ICON_ROUGHNESS} aria-hidden />
+        <SketchIcon
+          icon={Alert02Icon}
+          size={20}
+          roughness={ICON_ROUGHNESS}
+          aria-hidden
+        />
         Couldn't get the recipe
       </p>
       <p className="text-sm">{error.message}</p>
