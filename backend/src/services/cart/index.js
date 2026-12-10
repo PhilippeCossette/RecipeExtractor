@@ -1,4 +1,14 @@
-export { getCart, addRecipeToCart, removeRecipeFromCart, setItemChecked, clearCart, recipesInCart, buildShoppingList } from "./cart.js";
+export {
+  getCart,
+  addRecipeToCart,
+  removeRecipeFromCart,
+  setItemChecked,
+  clearCart,
+  recipesInCart,
+  buildShoppingList,
+  addFridgeItem,
+  removeFridgeItem,
+} from "./cart.js";
 export {
   ensureHousehold,
   getHousehold,

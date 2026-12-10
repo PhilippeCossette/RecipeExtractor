@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { SketchIcon } from "sketchicon";
-import { Logout01Icon, UserCircleIcon, UserIcon } from "@sketchicon/hugeicons";
+import { Analytics01Icon, Logout01Icon, UserCircleIcon, UserIcon } from "@sketchicon/hugeicons";
 import { TOP_ICON_BUTTON } from "@/components/BackButton";
 import {
   DropdownMenu,
@@ -11,11 +11,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSignOut } from "@/hooks/useSignOut";
 
-type ProfileUser = { name: string; email: string };
+type ProfileUser = { name: string; email: string; role?: string | null };
 
 /**
  * Icon-only profile button for the top bar. Opens a dropdown with who you're signed in as,
- * a link to the profile, and sign out.
+ * a link to the profile (and the admin dashboard for admins), and sign out.
  */
 export function ProfileMenu({ user }: { user: ProfileUser }) {
   const { signOut, signingOut } = useSignOut();
@@ -38,6 +38,14 @@ export function ProfileMenu({ user }: { user: ProfileUser }) {
             Profile
           </Link>
         </DropdownMenuItem>
+        {user.role === "admin" ? (
+          <DropdownMenuItem asChild>
+            <Link to="/admin" search={{ days: 30 }}>
+              <SketchIcon icon={Analytics01Icon} size={20} roughness={3} aria-hidden />
+              Admin
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem
           variant="destructive"
           disabled={signingOut}

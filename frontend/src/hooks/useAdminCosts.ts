@@ -1,5 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getCostSummary, listCostLogs } from "@/api/adminCosts";
+import { getAdminStats, getCostSummary, listCostLogs } from "@/api/adminCosts";
+
+/** Users, requests, spend and recipes for the last `days` days. Keeps the old numbers on screen while a new period loads. */
+export function useAdminStats(days: number) {
+  return useQuery({ queryKey: ["admin", "stats", days], queryFn: () => getAdminStats(days), placeholderData: keepPreviousData });
+}
 
 /** Spending totals for the last `days` days. Keeps the old numbers on screen while a new period loads. */
 export function useCostSummary(days: number) {

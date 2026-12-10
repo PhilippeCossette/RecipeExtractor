@@ -125,14 +125,15 @@ export function AddToListDialog({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerTrigger asChild>
         {showLabel ? (
-          <Button variant={savedOnServer > 0 ? "soft" : "default"} size={buttonSize}>
+          // Full width of its spot, so "Save to list" / "Saved in 2 lists" never resizes it
+          <Button variant={savedOnServer > 0 ? "soft" : "default"} size={buttonSize} className="w-full min-w-0">
             <SketchIcon
               icon={savedOnServer > 0 ? BookmarkCheck02Icon : SaveIcon}
               size={22}
               roughness={ICON_ROUGHNESS}
               aria-hidden
             />
-            {savedOnServer > 0 ? `Saved in ${listsLabel(savedOnServer)}` : "Save to list"}
+            <span className="truncate">{savedOnServer > 0 ? `Saved in ${listsLabel(savedOnServer)}` : "Save to list"}</span>
           </Button>
         ) : (
           <Button variant="soft" size={buttonSize} aria-label="Save to list" className="@max-[17rem]/card:size-11">
@@ -142,7 +143,7 @@ export function AddToListDialog({
       </DrawerTrigger>
 
       <DrawerContent className="bg-background text-ink">
-        <div className="mx-auto flex max-h-[75vh] w-full max-w-md flex-col gap-3 overflow-y-auto px-4 pt-2 pb-6">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
           <div className="flex items-end gap-3">
             <div className="min-w-0 flex-1">
               <DrawerTitle className="font-heading text-xl leading-tight font-semibold text-ink">

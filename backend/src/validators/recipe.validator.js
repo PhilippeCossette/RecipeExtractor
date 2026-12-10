@@ -39,3 +39,22 @@ export const ListRecipesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 });
+
+const minutes = z.number().int().min(0, "Minutes can't be negative").max(100000).nullable();
+
+/** The fields of a recipe someone writes or fixes themselves (POST /recipes/manual, PATCH /recipes/:id). */
+export const RecipeFieldsSchema = z.object({
+  title: text(300).min(1, "Give your recipe a name"),
+  description: optionalText(5000),
+  // "Serves": free text ("4", "12 cookies")
+  yield: optionalText(100),
+  timesMinutes: z.object({ prep: minutes, cook: minutes, total: minutes }),
+  ingredients: z.array(text(1000).min(1)).max(300),
+  instructions: z.array(z.object({ section: optionalText(300), text: text(5000).min(1) })).max(300),
+});
+
+/** POST /recipes/manual { recipe } */
+export const ManualRecipeSchema = z.object({ recipe: RecipeFieldsSchema });
+
+/** PATCH /recipes/:id { recipe }: only the fields to change. */
+export const UpdateRecipeSchema = z.object({ recipe: RecipeFieldsSchema.partial() });

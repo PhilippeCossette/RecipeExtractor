@@ -29,6 +29,8 @@ export const householdMember = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("member"),
     joinedAt: timestamp("joined_at").notNull().defaultNow(),
+    // When they last opened the cart: recipes others added after it are "new" (null = since they joined)
+    cartSeenAt: timestamp("cart_seen_at"),
   },
   (t) => [primaryKey({ columns: [t.householdId, t.userId] }), uniqueIndex("household_member_user_unique").on(t.userId)]
 );
@@ -73,3 +75,22 @@ export const ingredientAlias = pgTable("ingredient_alias", {
   canonical: text("canonical").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+/**
+ * The household's "Always in the fridge" list: things they always have, so they're not on the
+ * shopping list. `key`: the name after the fixed rules (services/cart/ingredientKey.js), so "Eggs"
+ * and "egg" are one entry; the shared AI name is looked up when the cart is read, like recipe lines.
+ */
+export const fridgeItem = pgTable(
+  "fridge_item",
+  {
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => household.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    addedBy: text("added_by").references(() => user.id, { onDelete: "set null" }),
+    addedAt: timestamp("added_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.householdId, t.key] })]
+);

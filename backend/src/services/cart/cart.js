@@ -4,6 +4,7 @@ import { parseIngredient } from "../ingredients/index.js";
 import { getRecipe } from "../recipes/getRecipe.js";
 import { learnCanonicalNames, lookupCanonicalNames } from "./canonicalNames.js";
 import { combineQuantities } from "./combineQuantities.js";
+import { cartSeenSince } from "../updates/updates.js";
 import { ensureHousehold, getHousehold } from "./household.js";
 import { ingredientKey } from "./ingredientKey.js";
 
@@ -27,6 +28,7 @@ async function cartRecipes(householdId) {
       siteName: recipe.siteName,
       data: recipe.data,
       addedAt: cartRecipe.addedAt,
+      addedById: cartRecipe.addedBy,
       addedByName: user.name,
     })
     .from(cartRecipe)
@@ -39,9 +41,10 @@ async function cartRecipes(householdId) {
 /**
  * The shopping list: one item per ingredient, shared across recipes even when they name it differently.
  * Each item has its totals ("3 tablespoon") and where each part is used ("1 tablespoon · Focaccia").
- * Items keep the order of the first recipe that needs them; ticked items are flagged, not removed.
+ * Items keep the order of the first recipe that needs them; ticked items are flagged, not removed,
+ * and so are items the household always has (`fridgeKeys`, shared names like the items' keys).
  */
-export function buildShoppingList(recipes, aliases, checkedKeys) {
+export function buildShoppingList(recipes, aliases, checkedKeys, fridgeKeys = new Set()) {
   const items = new Map();
   for (const recipe of recipes) {
     for (const ingredient of ingredientsOf(recipe.data)) {
@@ -71,21 +74,36 @@ export function buildShoppingList(recipes, aliases, checkedKeys) {
     totals: combineQuantities(uses),
     uses,
     checked: checkedKeys.has(key),
+    inFridge: fridgeKeys.has(key),
   }));
+}
+
+/** The household's "Always in the fridge" entries, oldest first. */
+async function fridgeItems(householdId) {
+  const { fridgeItem } = schema;
+  return getDb()
+    .select({ key: fridgeItem.key, name: fridgeItem.name })
+    .from(fridgeItem)
+    .where(eq(fridgeItem.householdId, householdId))
+    .orderBy(asc(fridgeItem.addedAt));
 }
 
 /** GET /cart: the user's household (made on first use), the recipes in its cart and the shopping list. */
 export async function getCart(userId) {
   const me = await ensureHousehold(userId);
-  const [household, recipes, checks] = await Promise.all([
+  const [household, recipes, checks, fridge, seenSince] = await Promise.all([
     getHousehold(me.householdId),
     cartRecipes(me.householdId),
     getDb()
       .select({ itemKey: schema.cartCheck.itemKey })
       .from(schema.cartCheck)
       .where(eq(schema.cartCheck.householdId, me.householdId)),
+    fridgeItems(me.householdId),
+    cartSeenSince(userId),
   ]);
-  const aliases = await lookupCanonicalNames(keysOf(recipes));
+  const aliases = await lookupCanonicalNames([...keysOf(recipes), ...fridge.map((f) => f.key)]);
+  // Same shared names as the shopping list, so "Eggs" in the fridge covers "2 large eggs"
+  const fridgeKeys = new Set(fridge.map((f) => aliases.get(f.key) ?? f.key));
   return {
     household: { ...household, role: me.role },
     recipes: recipes.map((r) => ({
@@ -95,9 +113,35 @@ export async function getCart(userId) {
       siteName: r.siteName,
       addedAt: r.addedAt,
       addedBy: r.addedByName ?? null,
+      // Someone else put it in since the user last opened the cart
+      isNew: Boolean(r.addedById && r.addedById !== userId && r.addedAt > seenSince),
     })),
-    items: buildShoppingList(recipes, aliases, new Set(checks.map((c) => c.itemKey))),
+    items: buildShoppingList(recipes, aliases, new Set(checks.map((c) => c.itemKey)), fridgeKeys),
+    fridge,
   };
+}
+
+/**
+ * Add something to the household's "Always in the fridge" list (adding it twice changes nothing).
+ * A new name is grouped by the AI like recipe lines, so it matches them on the shopping list.
+ */
+export async function addFridgeItem(userId, name) {
+  const me = await ensureHousehold(userId);
+  const key = ingredientKey(name);
+  await getDb()
+    .insert(schema.fridgeItem)
+    .values({ householdId: me.householdId, key, name: name.trim(), addedBy: userId })
+    .onConflictDoNothing();
+  await learnCanonicalNames([key]);
+}
+
+/** Take something off the "Always in the fridge" list, by its key. */
+export async function removeFridgeItem(userId, key) {
+  const me = await ensureHousehold(userId);
+  const { fridgeItem } = schema;
+  await getDb()
+    .delete(fridgeItem)
+    .where(and(eq(fridgeItem.householdId, me.householdId), eq(fridgeItem.key, key)));
 }
 
 /**

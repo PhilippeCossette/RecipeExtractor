@@ -1,10 +1,29 @@
-import { useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { SketchIcon } from "sketchicon";
-import { Cancel01Icon, ShoppingCart01Icon, UserAdd01Icon } from "@sketchicon/hugeicons";
+import { SketchIcon, type SketchGeometry } from "sketchicon";
+import {
+  Cancel01Icon,
+  Delete02Icon,
+  FridgeIcon,
+  PlusSignIcon,
+  ShoppingCart01Icon,
+  UserAdd01Icon,
+} from "@sketchicon/hugeicons";
 import { cn } from "cn";
+import { FridgeSheet } from "@/components/cart/FridgeSheet";
 import { HouseholdSheet } from "@/components/cart/HouseholdSheet";
+import { MoreMenu, MoreMenuItem } from "@/components/MoreMenu";
+import { NewSticker } from "@/components/NewSticker";
+import { useMarkCartSeen } from "@/hooks/useUpdates";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { PersonAvatar } from "@/components/lists/PersonAvatar";
 import { TickCircle } from "@/components/lists/AddToListDialog";
 import { NoRecipeImage } from "@/components/NoRecipeImage";
@@ -12,7 +31,8 @@ import { RecipeImage } from "@/components/RecipeImage";
 import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { cartQuery, useCart, useCheckCartItem, useClearCart, useSetRecipeInCart } from "@/hooks/useCart";
-import type { Cart, CartItem } from "@/types/cart";
+import type { Cart, CartItem, CartUse } from "@/types/cart";
+import { formatAmount } from "@/utils";
 
 export const Route = createFileRoute("/_authed/cart")({
   loader: ({ context }) => context.queryClient.ensureQueryData(cartQuery()),
@@ -25,30 +45,60 @@ const recipesLabel = (n: number) => (n === 1 ? "1 recipe" : `${n} recipes`);
 /**
  * The household's shopping cart: the recipes in it, then one shopping list made from all of them.
  * The same ingredient from several recipes is one line, with the recipes that use it under it
- * ("For Focaccia · Pasta"). Ticked items drop to "Got it". Everyone in the household shares it.
+ * with what each recipe needs ("¼ cup · Tacos"). Ticked items drop to "Got it", and what's "Always in
+ * the fridge" sits apart at the bottom. Everyone in the household shares it.
  */
 function CartPage() {
   const cart = useCart();
   const { session } = Route.useRouteContext();
   const [householdOpen, setHouseholdOpen] = useState(false);
+  const [emptying, setEmptying] = useState(false);
+  const [fridgeOpen, setFridgeOpen] = useState(false);
   const data = cart.data;
+  // Opening the cart: what others put in stops being new (the stickers stay for this visit)
+  useMarkCartSeen(Boolean(data));
 
   return (
     <div className="flex flex-col gap-5">
       <TopBar title="Cart" />
-      <div className="page-narrow flex flex-col gap-5">
+      {/* Phones: one column. Computers: the household and recipes on the left, the shopping list beside them */}
+      <div className={cn("mx-auto flex w-full max-w-3xl flex-col gap-5", data?.recipes.length && "lg:max-w-6xl")}>
         {cart.isError ? <p className="text-sm font-semibold text-destructive">{cart.error.message}</p> : null}
         {data ? (
           <>
-            <HouseholdBar cart={data} onOpen={() => setHouseholdOpen(true)} />
             {data.recipes.length === 0 ? (
-              <EmptyCart />
-            ) : (
               <>
-                <CartRecipes cart={data} />
-                <ShoppingList items={data.items} />
-                <ClearCart />
+                <CartTiles
+                  cart={data}
+                  onOpenHousehold={() => setHouseholdOpen(true)}
+                  onOpenFridge={() => setFridgeOpen(true)}
+                />
+                <EmptyCart />
               </>
+            ) : (
+              <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-8">
+                <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
+                  <CartTiles
+                    cart={data}
+                    onOpenHousehold={() => setHouseholdOpen(true)}
+                    onOpenFridge={() => setFridgeOpen(true)}
+                  />
+                <CartRecipes
+                  cart={data}
+                  menu={
+                    <MoreMenu label="Cart options">
+                      <MoreMenuItem icon={Delete02Icon} destructive onSelect={() => setEmptying(true)}>
+                        Empty cart
+                      </MoreMenuItem>
+                    </MoreMenu>
+                  }
+                />
+                </div>
+                <div className="min-w-0">
+                  <ShoppingList items={data.items} onOpenFridge={() => setFridgeOpen(true)} />
+                </div>
+                <EmptyCartDialog open={emptying} onOpenChange={setEmptying} />
+              </div>
             )}
             <HouseholdSheet
               household={data.household}
@@ -56,6 +106,7 @@ function CartPage() {
               open={householdOpen}
               onOpenChange={setHouseholdOpen}
             />
+            <FridgeSheet fridge={data.fridge} items={data.items} open={fridgeOpen} onOpenChange={setFridgeOpen} />
           </>
         ) : null}
       </div>
@@ -63,42 +114,115 @@ function CartPage() {
   );
 }
 
-/** Who shares this cart, and a button to invite the people you live with. */
-function HouseholdBar({ cart, onOpen }: { cart: Cart; onOpen: () => void }) {
-  const { people, name } = cart.household;
-  const alone = people.length === 1;
+/**
+ * A square-ish tile in the row at the top of the cart: a picture (avatars, an icon) with a small
+ * action badge in the corner, then a title and one line under it. Tapping it opens its sheet.
+ */
+function CartTile({
+  color,
+  picture,
+  badge,
+  title,
+  subtitle,
+  onClick,
+}: {
+  color: string;
+  picture: ReactNode;
+  badge: SketchGeometry;
+  title: ReactNode;
+  subtitle: ReactNode;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
-      onClick={onOpen}
-      className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-doodle-lemon p-3 text-left shadow-doodle transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:shadow-doodle-sm"
+      onClick={onClick}
+      className={cn(
+        "flex min-w-0 flex-col gap-3 rounded-2xl border-2 border-ink p-3 text-left text-ink shadow-doodle transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:shadow-doodle-sm",
+        color,
+      )}
     >
-      <span className="flex shrink-0 items-center">
-        {people.slice(0, 4).map((p) => (
-          <PersonAvatar key={p.id} person={p} className="-ml-2 size-9 first:ml-0" />
-        ))}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-heading font-semibold">{name}</span>
-        <span className="block truncate text-xs font-semibold text-ink/70">
-          {alone ? "Invite the people you live with to share this cart" : `${people.length} people share this cart`}
+      <span className="flex items-start justify-between gap-2">
+        {picture}
+        <span className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-paper">
+          <SketchIcon icon={badge} size={16} roughness={ICON_ROUGHNESS} aria-hidden />
         </span>
       </span>
-      <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-paper">
-        <SketchIcon icon={UserAdd01Icon} size={20} roughness={ICON_ROUGHNESS} aria-hidden />
+      <span className="min-w-0">
+        <span className="block truncate font-heading leading-tight font-semibold">{title}</span>
+        <span className="block truncate text-xs font-semibold text-ink/70">{subtitle}</span>
       </span>
     </button>
   );
 }
 
-/** The recipes in the cart, as a scrolling row of small cards with a remove button. */
-function CartRecipes({ cart }: { cart: Cart }) {
+/**
+ * The two tiles at the top of the cart, side by side: who shares it (the household) and what they
+ * always have (the fridge). Each opens its sheet.
+ */
+function CartTiles({
+  cart,
+  onOpenHousehold,
+  onOpenFridge,
+}: {
+  cart: Cart;
+  onOpenHousehold: () => void;
+  onOpenFridge: () => void;
+}) {
+  const { people, name } = cart.household;
+  const fridge = cart.fridge;
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <CartTile
+        color="bg-doodle-lemon"
+        onClick={onOpenHousehold}
+        badge={UserAdd01Icon}
+        picture={
+          <span className="flex min-w-0 items-center">
+            {people.slice(0, 3).map((p) => (
+              <PersonAvatar key={p.id} person={p} className="-ml-2.5 size-10 first:ml-0" />
+            ))}
+            {people.length > 3 ? (
+              <span className="-ml-2.5 grid size-10 place-items-center rounded-full border-2 border-ink bg-paper text-xs font-bold">
+                +{people.length - 3}
+              </span>
+            ) : null}
+          </span>
+        }
+        title={name}
+        subtitle={people.length === 1 ? "Invite your household" : `${people.length} people share this cart`}
+      />
+      <CartTile
+        color="bg-doodle-sky"
+        onClick={onOpenFridge}
+        badge={PlusSignIcon}
+        picture={
+          <span className="grid size-10 place-items-center rounded-full border-2 border-ink bg-paper">
+            <SketchIcon icon={FridgeIcon} size={22} roughness={ICON_ROUGHNESS} aria-hidden />
+          </span>
+        }
+        title="Always in the fridge"
+        subtitle={fridge.length ? fridge.map((f) => f.name).join(", ") : "What you always have"}
+      />
+    </div>
+  );
+}
+
+/**
+ * The recipes in the cart, as a scrolling row of small cards, each with an X that takes it out.
+ * `menu`: the page's "⋯", on the right of the heading.
+ */
+function CartRecipes({ cart, menu }: { cart: Cart; menu: ReactNode }) {
   const setInCart = useSetRecipeInCart();
   const removing = (id: string) => setInCart.isPending && setInCart.variables?.recipeId === id;
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-bold text-ink/70">{recipesLabel(cart.recipes.length)}</h2>
-      <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pt-1 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-bold text-ink/70">{recipesLabel(cart.recipes.length)}</h2>
+        {menu}
+      </div>
+      {/* Phones: a row you swipe. Computers: wraps into a grid beside the shopping list */}
+      <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pt-1 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:grid lg:grid-cols-3 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
         <AnimatePresence initial={false}>
           {cart.recipes.map((recipe) => (
             <motion.li
@@ -107,7 +231,7 @@ function CartRecipes({ cart }: { cart: Cart }) {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: removing(recipe.id) ? 0.4 : 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
-              className="relative w-36 shrink-0"
+              className="relative w-36 shrink-0 lg:w-auto"
             >
               <Link
                 to="/recipes/$recipeId"
@@ -122,12 +246,17 @@ function CartRecipes({ cart }: { cart: Cart }) {
                 />
                 <span className="line-clamp-2 px-2.5 py-2 text-xs leading-snug font-bold">{recipe.title}</span>
               </Link>
+              {recipe.isNew ? (
+                <NewSticker by={recipe.addedBy} className="pointer-events-none absolute top-1.5 left-1.5 max-w-[calc(100%-3rem)]" />
+              ) : null}
+              {/* The one exception to the "⋯" rule: taking a recipe out of the cart is quick and easy to
+                  undo (add it back), so it's a plain X that does it right away */}
               <button
                 type="button"
                 aria-label={`Take ${recipe.title} out of the cart`}
                 disabled={removing(recipe.id)}
                 onClick={() => setInCart.mutate({ recipeId: recipe.id, inCart: false })}
-                className="absolute -top-2 -right-2 grid size-8 place-items-center rounded-full border-2 border-ink bg-paper shadow-doodle-sm outline-none hover:bg-destructive hover:text-paper focus-visible:ring-3 focus-visible:ring-ring/40"
+                className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-full border-2 border-ink bg-paper shadow-doodle-sm transition-colors outline-none hover:bg-destructive hover:text-paper focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:shadow-none"
               >
                 <SketchIcon icon={Cancel01Icon} size={14} roughness={2} aria-hidden />
               </button>
@@ -139,11 +268,16 @@ function CartRecipes({ cart }: { cart: Cart }) {
   );
 }
 
-/** The shopping list: what's left to get, then what you've got (struck through). */
-function ShoppingList({ items }: { items: CartItem[] }) {
+/**
+ * The shopping list: what's left to get, then what you've got (struck through), then what's
+ * "Always in the fridge" (not counted: there's nothing to buy, but you can still check you have enough).
+ */
+function ShoppingList({ items, onOpenFridge }: { items: CartItem[]; onOpenFridge: () => void }) {
   const check = useCheckCartItem();
-  const toGet = items.filter((i) => !i.checked);
-  const got = items.filter((i) => i.checked);
+  const toBuy = items.filter((i) => !i.inFridge);
+  const toGet = toBuy.filter((i) => !i.checked);
+  const got = toBuy.filter((i) => i.checked);
+  const inFridge = items.filter((i) => i.inFridge);
   const toggle = (item: CartItem) => {
     navigator.vibrate?.(8);
     check.mutate({ key: item.key, checked: !item.checked });
@@ -155,14 +289,14 @@ function ShoppingList({ items }: { items: CartItem[] }) {
         <div className="flex items-end justify-between gap-3">
           <h2 className="font-heading text-xl font-semibold">Shopping list</h2>
           <span className="text-sm font-bold text-ink/60 tabular-nums">
-            {got.length} of {items.length}
+            {got.length} of {toBuy.length}
           </span>
         </div>
         <div className="h-2.5 overflow-hidden rounded-full border-2 border-ink bg-paper">
           <motion.div
             className="h-full bg-doodle-mint"
             initial={false}
-            animate={{ width: items.length ? `${(got.length / items.length) * 100}%` : 0 }}
+            animate={{ width: toBuy.length ? `${(got.length / toBuy.length) * 100}%` : 0 }}
             transition={{ type: "spring", visualDuration: 0.35, bounce: 0.2 }}
           />
         </div>
@@ -198,15 +332,51 @@ function ShoppingList({ items }: { items: CartItem[] }) {
             </ul>
           </motion.section>
         ) : null}
+
+        {inFridge.length ? (
+          <motion.section layout className="flex flex-col gap-2 pt-2">
+            <div className="flex items-center gap-2">
+              <SketchIcon icon={FridgeIcon} size={18} roughness={ICON_ROUGHNESS} aria-hidden />
+              <h3 className="flex-1 text-sm font-bold text-ink/60">Always in the fridge</h3>
+              <Button variant="link" size="sm" onClick={onOpenFridge} className="h-auto">
+                Edit
+              </Button>
+            </div>
+            <ul className="overflow-hidden rounded-2xl border-2 border-dashed border-ink/30 bg-doodle-sky/30">
+              <AnimatePresence initial={false}>
+                {inFridge.map((item) => (
+                  <ItemRow key={item.key} item={item} onToggle={() => toggle(item)} />
+                ))}
+              </AnimatePresence>
+            </ul>
+          </motion.section>
+        ) : null}
       </section>
     </LayoutGroup>
   );
 }
 
-/** One ingredient: tick, name, and under it the recipes that use it. Tap anywhere to tick. */
+/**
+ * How much each recipe needs, one line per recipe: "¼ cup · Tacos". A recipe that lists the
+ * ingredient twice (dough and topping) gets both amounts: "2 tbsp + 1 tsp · Focaccia".
+ * No amount ("salt to taste"): just the recipe.
+ */
+function amountsByRecipe(uses: CartUse[]) {
+  const byRecipe = new Map<string, string[]>();
+  for (const use of uses) {
+    const amounts = byRecipe.get(use.recipeTitle) ?? [];
+    const amount = formatAmount(use);
+    if (amount) amounts.push(amount);
+    byRecipe.set(use.recipeTitle, amounts);
+  }
+  return [...byRecipe].map(([recipe, amounts]) => ({ recipe, amount: amounts.join(" + ") || null }));
+}
+
+/** One ingredient: tick, name (and the total when several recipes need it), then what each recipe needs. Tap anywhere to tick. */
 function ItemRow({ item, onToggle }: { item: CartItem; onToggle: () => void }) {
-  // Each recipe once, even when it lists the ingredient twice (e.g. dough and topping)
-  const recipes = [...new Set(item.uses.map((use) => use.recipeTitle))];
+  const perRecipe = amountsByRecipe(item.uses);
+  // The total only adds something when it adds several recipes up
+  const total = perRecipe.length > 1 ? item.totals.map((t) => formatAmount(t)).join(" + ") : "";
   return (
     <motion.li
       layout="position"
@@ -228,39 +398,69 @@ function ItemRow({ item, onToggle }: { item: CartItem; onToggle: () => void }) {
           <TickCircle checked={item.checked} />
         </span>
         <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              "block font-bold first-letter:uppercase",
-              item.checked && "text-ink/45 line-through decoration-2",
-            )}
-          >
-            {item.name}
+          <span className="flex items-baseline gap-2">
+            <span
+              className={cn(
+                "min-w-0 flex-1 font-bold first-letter:uppercase",
+                item.checked && "text-ink/45 line-through decoration-2",
+              )}
+            >
+              {item.name}
+            </span>
+            {total ? (
+              <span className={cn("shrink-0 text-sm font-bold tabular-nums", item.checked && "text-ink/45")}>
+                {total}
+              </span>
+            ) : null}
           </span>
-          <span className="mt-0.5 block text-xs font-semibold text-ink/55">For {recipes.join(" · ")}</span>
+          <span className="mt-0.5 flex flex-col text-xs font-semibold text-ink/55">
+            {perRecipe.map(({ recipe, amount }) => (
+              <span key={recipe} className="truncate">
+                {amount ? <span className="font-bold text-ink/75 tabular-nums">{amount}</span> : null}
+                {amount ? " · " : "For "}
+                {recipe}
+              </span>
+            ))}
+          </span>
         </span>
       </button>
     </motion.li>
   );
 }
 
-/** Empty the cart (tap twice, so it isn't done by accident). */
-function ClearCart() {
+/** "Empty cart" from the page's "⋯": asks first, like every other delete. */
+function EmptyCartDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const clear = useClearCart();
-  const [confirming, setConfirming] = useState(false);
-  useEffect(() => {
-    if (!confirming) return;
-    const timer = setTimeout(() => setConfirming(false), 4000);
-    return () => clearTimeout(timer);
-  }, [confirming]);
   return (
-    <Button
-      variant={confirming ? "destructive-solid" : "destructive"}
-      className="self-center"
-      disabled={clear.isPending}
-      onClick={() => (confirming ? clear.mutate(undefined, { onSuccess: () => setConfirming(false) }) : setConfirming(true))}
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) clear.reset();
+        onOpenChange(next);
+      }}
     >
-      {clear.isPending ? "Emptying..." : confirming ? "Tap again to empty the cart" : "Empty cart"}
-    </Button>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Empty the cart?</DialogTitle>
+          <DialogDescription>
+            Every recipe comes out of the cart, for everyone in the household. The recipes stay saved.
+          </DialogDescription>
+        </DialogHeader>
+        {clear.isError ? <p className="text-sm text-destructive">{clear.error.message}</p> : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive-solid"
+            disabled={clear.isPending}
+            onClick={() => clear.mutate(undefined, { onSuccess: () => onOpenChange(false) })}
+          >
+            {clear.isPending ? "Emptying..." : "Empty cart"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

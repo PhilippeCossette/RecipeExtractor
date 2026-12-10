@@ -6,3 +6,4 @@ export { deleteRecipe } from "./deleteRecipe.js";
 export { deleteRecipes } from "./deleteRecipes.js";
 export { findRecipeBySourceKey } from "./findRecipeBySourceKey.js";
 export { sourceKeyForRecipe, sourceKeyFromUrl } from "./sourceKey.js";
+export { createManualRecipe, updateRecipe } from "./writeRecipe.js";

@@ -60,20 +60,33 @@ export function AddToCartButton({
     </AnimatePresence>
   );
 
-  return (
-    <>
-      {showLabel ? (
+  if (showLabel) {
+    // Full width of its spot, and the same variant both ways (only the colour changes), so
+    // switching "Add to cart" / "In cart" never resizes it or moves what's around it
+    return (
+      <div className="flex min-w-0 flex-col gap-1">
         <Button
-          variant={inCart ? "soft" : "outline"}
+          variant="outline"
           size={size ?? "lg"}
           aria-pressed={inCart}
           onClick={toggle}
-          className={inCart ? "bg-doodle-mint hover:bg-doodle-mint/80" : undefined}
+          className={cn("w-full", inCart && "bg-doodle-mint hover:bg-doodle-mint/80 aria-expanded:bg-doodle-mint")}
         >
           {icon}
-          {inCart ? "In cart" : "Add to cart"}
+          <span className="truncate">{inCart ? "In cart" : "Add to cart"}</span>
         </Button>
-      ) : (
+        {error ? (
+          <p role="alert" className="text-xs font-semibold text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {(
         // Icon only (recipe cards): no room for a message, so a failed tap shows a red outline and
         // the message on hover / to screen readers, without pushing the other buttons out of the row
         <Button
@@ -89,12 +102,7 @@ export function AddToCartButton({
           {icon}
         </Button>
       )}
-      {error && showLabel ? (
-        <p role="alert" className="w-full text-sm font-semibold text-destructive">
-          {error}
-        </p>
-      ) : null}
-      {error && !showLabel ? (
+      {error ? (
         <span role="alert" className="sr-only">
           {error}
         </span>

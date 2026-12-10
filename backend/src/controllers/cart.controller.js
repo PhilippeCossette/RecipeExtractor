@@ -1,11 +1,13 @@
 import {
   acceptHouseholdInvite,
+  addFridgeItem,
   addRecipeToCart,
   clearCart,
   getCart,
   getHousehold,
   getHouseholdInvite,
   getOrCreateHouseholdInvite,
+  removeFridgeItem,
   removeHouseholdMember,
   removeRecipeFromCart,
   renameHousehold,
@@ -80,4 +82,16 @@ export async function acceptHouseholdInviteController(req, res) {
   const joined = await acceptHouseholdInvite(req.user.id, req.valid.params.token);
   if (!joined) return res.status(404).json({ error: "This invite link doesn't work anymore" });
   res.json({ household: await getHousehold(joined.householdId) });
+}
+
+/** POST /cart/fridge { name }: add to "Always in the fridge". */
+export async function addFridgeItemController(req, res) {
+  await addFridgeItem(req.user.id, req.valid.body.name);
+  res.status(204).end();
+}
+
+/** DELETE /cart/fridge/:key */
+export async function removeFridgeItemController(req, res) {
+  await removeFridgeItem(req.user.id, req.valid.params.key);
+  res.status(204).end();
 }

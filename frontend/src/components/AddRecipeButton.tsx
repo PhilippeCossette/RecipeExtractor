@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon, type SketchGeometry } from "sketchicon";
@@ -22,14 +23,14 @@ const MENU_ITEMS: {
   color: string;
   /** Not built yet: shows a "soon" tag. */
   soon?: boolean;
-  /** What tapping it opens. */
-  opens?: "paste-link";
+  /** What tapping it opens: the paste-link sheet, or the "New recipe" page. */
+  opens?: "paste-link" | "write";
 }[] = [
   {
     label: "Write it myself",
     icon: PencilEdit02Icon,
     color: "bg-doodle-sky",
-    soon: true,
+    opens: "write",
   },
   {
     label: "Scan a photo",
@@ -82,11 +83,13 @@ export function AddRecipeButton({
   className?: string;
 }) {
   const [pasteLinkOpen, setPasteLinkOpen] = useState(false);
+  const navigate = useNavigate();
 
-  const choose = (opens: "paste-link" | undefined) => {
-    if (opens !== "paste-link") return;
+  const choose = (opens: "paste-link" | "write" | undefined) => {
+    if (!opens) return;
     onOpenChange(false);
-    setPasteLinkOpen(true);
+    if (opens === "paste-link") setPasteLinkOpen(true);
+    else navigate({ to: "/recipes/new" });
   };
 
   return (

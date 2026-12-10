@@ -10,6 +10,7 @@ import {
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { AddRecipeButton } from "@/components/AddRecipeButton";
 import { Backdrop } from "@/components/Backdrop";
+import { useUpdates } from "@/hooks/useUpdates";
 
 type NavLink = {
   /** No `to`: a placeholder tab for a feature that isn't built yet (shown dimmed, does nothing). */
@@ -63,6 +64,27 @@ const FOLDER = {
   } as Transition,
 };
 
+/** A small red dot on a tab's icon when something's new there. Pops in, with a ping ring that pulses. */
+function NewDot({ count }: { count: number }) {
+  return (
+    <AnimatePresence>
+      {count > 0 ? (
+        <motion.span
+          aria-hidden
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          exit={{ scale: 0 }}
+          transition={{ type: "spring", visualDuration: 0.3, bounce: 0.5 }}
+          className="absolute -top-1 -right-1.5 grid size-3.5 place-items-center"
+        >
+          <span className="absolute inset-0 animate-ping rounded-full bg-destructive/60 repeat-3" />
+          <span className="relative size-3.5 rounded-full border-2 border-ink bg-destructive" />
+        </motion.span>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
 /**
  * Bottom nav for signed-in pages: 2 tabs, the "+" button, 2 tabs.
  * The active tab's folder nametag pops up from behind the bar.
@@ -76,6 +98,14 @@ export function AppNav() {
   const middle = Math.floor(LINKS.length / 2);
   /** "+" menu open: shows the backdrop and dims the bar. */
   const [menuOpen, setMenuOpen] = useState(false);
+  // What others added to the cart and lists since you last opened them. No dot on the tab you're on.
+  const updates = useUpdates().data;
+  const dotFor = (to: string) => {
+    if (isActive(to)) return 0;
+    if (to === "/cart") return updates?.cart ?? 0;
+    if (to === "/lists") return updates?.lists ?? 0;
+    return 0;
+  };
 
   // Close the menu when the page changes, or when Escape is pressed
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -133,7 +163,8 @@ export function AppNav() {
 
           {/* Grid: each tab gets an equal column around a fixed middle column for the "+",
               so the tabs never slide under it on narrow phones */}
-          <ul className="relative grid w-full grid-cols-[1fr_1fr_auto_1fr_1fr] items-center">
+          {/* Phones: the tabs span the bar. Wider screens: grouped around the "+" instead of drifting to the edges */}
+          <ul className="relative mx-auto grid w-full max-w-2xl grid-cols-[1fr_1fr_auto_1fr_1fr] items-center pb-[env(safe-area-inset-bottom)]">
             {LINKS.map(({ to, label, icon, color }, i) => {
               const active = to !== undefined && to === activeTo;
               return (
@@ -168,10 +199,10 @@ export function AppNav() {
                     {to ? (
                       <Link
                         to={to}
-                        aria-label={label}
+                        aria-label={dotFor(to) ? `${label}: ${dotFor(to)} new` : label}
                         title={label}
                         aria-current={active ? "page" : undefined}
-                        className="flex"
+                        className="relative flex"
                       >
                         <SketchIcon
                           icon={icon}
@@ -179,6 +210,7 @@ export function AppNav() {
                           roughness={ICON_ROUGHNESS}
                           aria-hidden
                         />
+                        <NewDot count={dotFor(to)} />
                       </Link>
                     ) : (
                       <button

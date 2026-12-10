@@ -1,10 +1,12 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { getDb, schema } from "../../db/index.js";
 import { recipeSummaryFields } from "../recipes/recipeSummaryFields.js";
+import { listSeenSince } from "../updates/updates.js";
 import { getListIfAllowed, listPermissions } from "./listAccess.js";
 
 /**
- * A list with its recipes (newest added first), its people (owner first, then members by join date),
+ * A list with its recipes (newest added first; who added each, and whether it's new for the user), its people (owner first, then members by join date),
  * and what the user may do with it, or null if it doesn't exist or the user can't view it.
  * The invite link token is only sent to the owner.
  */
@@ -14,6 +16,7 @@ export async function getList(userId, listId) {
 
   const { recipe, recipeListItem, recipeListMember, user } = schema;
   const db = getDb();
+  const adder = alias(user, "adder");
   const recipes = await db
     .select({
       id: recipe.id,
@@ -24,9 +27,14 @@ export async function getList(userId, listId) {
       ...recipeSummaryFields(), // yield, ingredientsCount, timesMinutes: same card as /recipes
       createdAt: recipe.createdAt,
       addedAt: recipeListItem.addedAt,
+      addedBy: adder.name,
+      // Added by someone else since the user last opened the list
+      isNew: sql`coalesce(${recipeListItem.addedBy} <> ${userId}
+        and ${recipeListItem.addedAt} > ${listSeenSince(listId, userId)}, false)`.mapWith(Boolean),
     })
     .from(recipeListItem)
     .innerJoin(recipe, eq(recipe.id, recipeListItem.recipeId))
+    .leftJoin(adder, eq(adder.id, recipeListItem.addedBy))
     .where(eq(recipeListItem.listId, listId))
     .orderBy(desc(recipeListItem.addedAt));
 

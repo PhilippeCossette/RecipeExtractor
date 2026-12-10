@@ -1,4 +1,4 @@
-import type { RecipeResponse, SavedRecipe, SavedRecipeSummary } from "@/types/recipe";
+import type { RecipeFields, RecipeResponse, SavedRecipe, SavedRecipeSummary } from "@/types/recipe";
 import { apiRequest } from "./apiRequest";
 
 /** GET /recipes: the signed-in user's saved recipes, newest first. */
@@ -30,4 +30,15 @@ export async function deleteSavedRecipe(id: string): Promise<void> {
 export async function deleteSavedRecipes(ids: string[]): Promise<string[]> {
   const { deleted } = await apiRequest<{ deleted: string[] }>("/recipes/delete", { method: "POST", body: { ids } });
   return deleted;
+}
+
+/** POST /recipes/manual: a recipe written from scratch. */
+export async function createManualRecipe(recipe: RecipeFields): Promise<SavedRecipe> {
+  return (await apiRequest<{ recipe: SavedRecipe }>("/recipes/manual", { method: "POST", body: { recipe } })).recipe;
+}
+
+/** PATCH /recipes/:id: change some fields of your own recipe. */
+export async function updateSavedRecipe(id: string, recipe: Partial<RecipeFields>): Promise<SavedRecipe> {
+  return (await apiRequest<{ recipe: SavedRecipe }>(`/recipes/${encodeURIComponent(id)}`, { method: "PATCH", body: { recipe } }))
+    .recipe;
 }

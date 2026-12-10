@@ -22,6 +22,8 @@ import { Route as AuthedListsIndexRouteImport } from './routes/_authed/lists.ind
 import { Route as AuthedListsListIdRouteImport } from './routes/_authed/lists.$listId'
 import { Route as AuthedRecipesIndexRouteImport } from './routes/_authed/recipes.index'
 import { Route as AuthedRecipesRecipeIdRouteImport } from './routes/_authed/recipes.$recipeId'
+import { Route as AuthedRecipesNewRouteImport } from './routes/_authed/recipes.new'
+import { Route as AuthedRecipesRecipeIdEditRouteImport } from './routes/_authed/recipes.$recipeId_.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -87,6 +89,17 @@ const AuthedRecipesRecipeIdRoute = AuthedRecipesRecipeIdRouteImport.update({
   path: '/recipes/$recipeId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedRecipesNewRoute = AuthedRecipesNewRouteImport.update({
+  id: '/recipes/new',
+  path: '/recipes/new',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedRecipesRecipeIdEditRoute =
+  AuthedRecipesRecipeIdEditRouteImport.update({
+    id: '/recipes/$recipeId_/edit',
+    path: '/recipes/$recipeId/edit',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -99,8 +112,10 @@ export interface FileRoutesByFullPath {
   '/join/$token': typeof AuthedJoinTokenRoute
   '/lists/$listId': typeof AuthedListsListIdRoute
   '/recipes/$recipeId': typeof AuthedRecipesRecipeIdRoute
+  '/recipes/new': typeof AuthedRecipesNewRoute
   '/lists/': typeof AuthedListsIndexRoute
   '/recipes/': typeof AuthedRecipesIndexRoute
+  '/recipes/$recipeId/edit': typeof AuthedRecipesRecipeIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -113,8 +128,10 @@ export interface FileRoutesByTo {
   '/join/$token': typeof AuthedJoinTokenRoute
   '/lists/$listId': typeof AuthedListsListIdRoute
   '/recipes/$recipeId': typeof AuthedRecipesRecipeIdRoute
+  '/recipes/new': typeof AuthedRecipesNewRoute
   '/lists': typeof AuthedListsIndexRoute
   '/recipes': typeof AuthedRecipesIndexRoute
+  '/recipes/$recipeId/edit': typeof AuthedRecipesRecipeIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -129,8 +146,10 @@ export interface FileRoutesById {
   '/_authed/join/$token': typeof AuthedJoinTokenRoute
   '/_authed/lists/$listId': typeof AuthedListsListIdRoute
   '/_authed/recipes/$recipeId': typeof AuthedRecipesRecipeIdRoute
+  '/_authed/recipes/new': typeof AuthedRecipesNewRoute
   '/_authed/lists/': typeof AuthedListsIndexRoute
   '/_authed/recipes/': typeof AuthedRecipesIndexRoute
+  '/_authed/recipes/$recipeId_/edit': typeof AuthedRecipesRecipeIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -145,8 +164,10 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/lists/$listId'
     | '/recipes/$recipeId'
+    | '/recipes/new'
     | '/lists/'
     | '/recipes/'
+    | '/recipes/$recipeId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -159,8 +180,10 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/lists/$listId'
     | '/recipes/$recipeId'
+    | '/recipes/new'
     | '/lists'
     | '/recipes'
+    | '/recipes/$recipeId/edit'
   id:
     | '__root__'
     | '/'
@@ -174,8 +197,10 @@ export interface FileRouteTypes {
     | '/_authed/join/$token'
     | '/_authed/lists/$listId'
     | '/_authed/recipes/$recipeId'
+    | '/_authed/recipes/new'
     | '/_authed/lists/'
     | '/_authed/recipes/'
+    | '/_authed/recipes/$recipeId_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -277,6 +302,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedRecipesRecipeIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/recipes/new': {
+      id: '/_authed/recipes/new'
+      path: '/recipes/new'
+      fullPath: '/recipes/new'
+      preLoaderRoute: typeof AuthedRecipesNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/recipes/$recipeId_/edit': {
+      id: '/_authed/recipes/$recipeId_/edit'
+      path: '/recipes/$recipeId/edit'
+      fullPath: '/recipes/$recipeId/edit'
+      preLoaderRoute: typeof AuthedRecipesRecipeIdEditRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
@@ -289,8 +328,10 @@ interface AuthedRouteChildren {
   AuthedJoinTokenRoute: typeof AuthedJoinTokenRoute
   AuthedListsListIdRoute: typeof AuthedListsListIdRoute
   AuthedRecipesRecipeIdRoute: typeof AuthedRecipesRecipeIdRoute
+  AuthedRecipesNewRoute: typeof AuthedRecipesNewRoute
   AuthedListsIndexRoute: typeof AuthedListsIndexRoute
   AuthedRecipesIndexRoute: typeof AuthedRecipesIndexRoute
+  AuthedRecipesRecipeIdEditRoute: typeof AuthedRecipesRecipeIdEditRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -302,8 +343,10 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedJoinTokenRoute: AuthedJoinTokenRoute,
   AuthedListsListIdRoute: AuthedListsListIdRoute,
   AuthedRecipesRecipeIdRoute: AuthedRecipesRecipeIdRoute,
+  AuthedRecipesNewRoute: AuthedRecipesNewRoute,
   AuthedListsIndexRoute: AuthedListsIndexRoute,
   AuthedRecipesIndexRoute: AuthedRecipesIndexRoute,
+  AuthedRecipesRecipeIdEditRoute: AuthedRecipesRecipeIdEditRoute,
 }
 
 const AuthedRouteWithChildren =

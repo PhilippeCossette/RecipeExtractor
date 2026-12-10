@@ -19,6 +19,8 @@ export type RecipeList = {
   ownerName: string;
   /** How many people it's shared with (not counting the owner). */
   memberCount: number;
+  /** Recipes someone else added since you last opened it. */
+  newCount: number;
 };
 
 /** Someone in a list: the owner, or a member who joined through the invite link. No emails. */
@@ -33,7 +35,7 @@ export type ListPerson = {
 /** GET /lists/:id */
 export type RecipeListDetail = Omit<
   RecipeList,
-  "recipeCount" | "coverImage" | "coverImages" | "role" | "ownerName" | "memberCount"
+  "recipeCount" | "coverImage" | "coverImages" | "role" | "ownerName" | "memberCount" | "newCount"
 > & {
   ownerId: string;
   recipes: {
@@ -47,6 +49,10 @@ export type RecipeListDetail = Omit<
     timesMinutes: { prep: number | null; cook: number | null; total: number | null };
     createdAt: string;
     addedAt: string;
+    /** Who put it in the list (null if they deleted their account). */
+    addedBy: string | null;
+    /** Someone else added it since you last opened the list. */
+    isNew: boolean;
   }[];
   /** The owner first, then members in the order they joined. */
   people: ListPerson[];

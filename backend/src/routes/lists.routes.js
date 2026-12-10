@@ -12,6 +12,7 @@ import {
   setMemberRoleController,
   updateListController,
 } from "../controllers/lists.controller.js";
+import { markListSeenController } from "../controllers/updates.controller.js";
 import { requireAuth } from "../middleware/requireAuth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -30,6 +31,8 @@ router.use(requireAuth);
 router.get("/", listListsController);
 router.post("/", validate({ body: CreateListSchema }), createListController);
 router.get("/:id", validate({ params: ListIdSchema }), getListController);
+// Opened the list: what others added stops being "new"
+router.post("/:id/seen", validate({ params: ListIdSchema }), markListSeenController);
 router.patch("/:id", validate({ params: ListIdSchema, body: UpdateListSchema }), updateListController);
 router.delete("/:id", validate({ params: ListIdSchema }), deleteListController);
 router.put("/:id/recipes/:recipeId", validate({ params: ListRecipeParamsSchema }), addRecipeToListController);

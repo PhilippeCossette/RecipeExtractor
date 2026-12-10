@@ -84,7 +84,7 @@ export function ListForm({ initial, submitLabel, onSave, onDone, compact }: Prop
         </form.AppField>
         {compact ? null : (
           <form.AppForm>
-            <form.SubmitButton label={submitLabel} pendingLabel="Saving..." className="self-start" />
+            <form.SubmitButton label={submitLabel} pendingLabel="Saving..." className="w-full sm:w-auto sm:self-start" />
           </form.AppForm>
         )}
       </div>

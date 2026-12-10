@@ -1,6 +1,8 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   acceptHouseholdInvite,
+  addFridgeItem,
+  removeFridgeItem,
   addRecipeToCart,
   clearCart,
   createHouseholdInvite,
@@ -65,6 +67,18 @@ export function useCheckCartItem() {
 export function useClearCart() {
   const refresh = useRefreshCart();
   return useMutation({ mutationFn: clearCart, onSuccess: refresh });
+}
+
+/** Add something to "Always in the fridge". The cart refreshes so matching items move off the list. */
+export function useAddFridgeItem() {
+  const refresh = useRefreshCart();
+  return useMutation({ mutationFn: (name: string) => addFridgeItem(name), onSuccess: refresh });
+}
+
+/** Take something off "Always in the fridge" (by its key). */
+export function useRemoveFridgeItem() {
+  const refresh = useRefreshCart();
+  return useMutation({ mutationFn: (key: string) => removeFridgeItem(key), onSettled: refresh });
 }
 
 export function useRenameHousehold() {

@@ -4,6 +4,7 @@ import { SketchIcon } from "sketchicon";
 import { ArrowRight02Icon, Tick02Icon } from "@sketchicon/hugeicons";
 import { cn } from "cn";
 import { STACK_COLORS } from "@/components/CardStack";
+import { MoreMenu } from "@/components/MoreMenu";
 import { NoRecipeImage } from "@/components/NoRecipeImage";
 import { RecipeImage } from "@/components/RecipeImage";
 import { RecipeMeta } from "@/components/RecipeMeta";
@@ -25,8 +26,10 @@ function placeholderColor(id: string) {
 /**
  * A recipe as a doodle card: photo (or the table illustration on a pastel) with the site as a sticker,
  * title, yield / ingredients / time, then a footer with `actions` and "View recipe".
- * The whole card opens the recipe; `actions` stay clickable on their own.
- * Used on /recipes (with "Add to list") and on a list's page (with "Remove").
+ * The whole card opens the recipe; `actions` and `menu` stay clickable on their own.
+ *
+ * `menu`: the card's "⋯" menu items (MoreMenuItem), in its top-right corner. Editing, removing and
+ * deleting always go there: cards never get their own delete button.
  *
  * `selection`: select mode (e.g. picking recipes to delete). Tapping the card toggles it instead of
  * opening it, and a tick shows on the photo.
@@ -34,10 +37,15 @@ function placeholderColor(id: string) {
 export function RecipeCard({
   recipe,
   actions,
+  menu,
+  badge,
   selection,
 }: {
   recipe: RecipeCardRecipe;
   actions?: ReactNode;
+  menu?: ReactNode;
+  /** A sticker on the bottom-left of the photo (e.g. <NewSticker by="Sam" />). */
+  badge?: ReactNode;
   selection?: { selected: boolean; onToggle: () => void };
 }) {
   const selected = selection?.selected ?? false;
@@ -73,6 +81,15 @@ export function RecipeCard({
             <SketchIcon icon={Tick02Icon} size={18} roughness={1} />
           </span>
         ) : null}
+
+        {badge ? <span className="absolute bottom-3 left-3 max-w-[70%]">{badge}</span> : null}
+
+        {selection ? null : menu ? (
+          // z-10: above the stretched link, so a tap opens the menu and not the recipe
+          <MoreMenu label={`Options for ${recipe.title}`} size="card" className="absolute top-3 right-3 z-10">
+            {menu}
+          </MoreMenu>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col gap-3 px-5 pt-4 pb-5">
@@ -92,7 +109,7 @@ export function RecipeCard({
 
       {/* relative z-10: sits above the stretched link so the buttons get their own clicks. */}
       <footer className="relative z-10 flex items-center gap-2 border-t-2 border-ink bg-muted px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2">{actions}</div>
+        {actions ? <div className="flex min-w-0 items-center gap-2">{actions}</div> : null}
         {/* Narrow cards (small phones): just the arrow, so it fits next to the actions */}
         <Button
           asChild

@@ -25,3 +25,13 @@ export const HouseholdMemberParamsSchema = z.object({
 export const HouseholdInviteTokenSchema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, "Not an invite link"),
 });
+
+/** POST /cart/fridge { name }: something the household always has ("eggs", "olive oil"). */
+export const FridgeItemSchema = z.object({
+  name: z.string().trim().min(1, "Type an ingredient").max(100, "That's a long name: keep it under 100 characters"),
+});
+
+/** /cart/fridge/:key */
+export const FridgeItemParamsSchema = z.object({
+  key: z.string().min(1).max(300),
+});

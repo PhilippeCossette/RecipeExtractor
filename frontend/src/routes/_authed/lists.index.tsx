@@ -1,13 +1,19 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { createFileRoute } from "@tanstack/react-router";
+import { PlusSignIcon } from "@sketchicon/hugeicons";
 import { z } from "zod";
-import { CardStack, StackCard } from "@/components/CardStack";
+import { AddStackCard, CardStack, StackCard } from "@/components/CardStack";
+import { ListForm } from "@/components/lists/ListForm";
 import { ALL_RECIPES_COLOR, AllRecipesIcon, ListIcon } from "@/components/lists/ListIcon";
-import { listColorClass } from "@/components/lists/listColors";
+import { ListMenu } from "@/components/lists/ListMenu";
+import { listColorClass, listColorKey } from "@/components/lists/listColors";
+import { MoreMenu, MoreMenuItem } from "@/components/MoreMenu";
+import { NewSticker } from "@/components/NewSticker";
 import { FilterChip, SearchField } from "@/components/SearchField";
 import { Button } from "@/components/ui/button";
-import { listsQuery, useLists } from "@/hooks/useLists";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { listsQuery, useCreateList, useLists } from "@/hooks/useLists";
 import { savedRecipesQuery, useSavedRecipes } from "@/hooks/useSavedRecipes";
 import type { RecipeList } from "@/types/list";
 import { recipesLabel } from "@/utils";
@@ -49,6 +55,9 @@ function listSubtitle(list: RecipeList) {
 function ListsPage() {
   const lists = useLists();
   const saved = useSavedRecipes();
+  const create = useCreateList();
+  const [creating, setCreating] = useState(false);
+  const { session } = Route.useRouteContext();
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
   const setFilters = useCallback(
@@ -80,9 +89,24 @@ function ListsPage() {
     <div className="flex flex-col gap-4">
       <TopBar title="Lists" />
       <div className="page-narrow flex flex-col gap-4">
-        {all.length > 0 ? (
+        {lists.data ? (
           <div className="flex flex-col gap-3">
-            <SearchField value={filters.q ?? ""} onChange={setQuery} placeholder="Search lists" label="Search lists" />
+            <div className="flex items-center gap-2">
+              {all.length > 0 ? (
+                <SearchField
+                  value={filters.q ?? ""}
+                  onChange={setQuery}
+                  placeholder="Search lists"
+                  label="Search lists"
+                  className="flex-1"
+                />
+              ) : null}
+              <MoreMenu label="Lists options" className="ml-auto">
+                <MoreMenuItem icon={PlusSignIcon} onSelect={() => setCreating(true)}>
+                  New list
+                </MoreMenuItem>
+              </MoreMenu>
+            </div>
             {hasShared ? (
               <div className="flex gap-2" role="group" aria-label="Show">
                 <FilterChip active={!filters.show} onClick={() => setFilters({ show: undefined })}>
@@ -134,6 +158,16 @@ function ListsPage() {
               subtitle={listSubtitle(list)}
               color={listColorClass(list.color, index)}
               leading={<ListIcon coverImages={list.coverImages} />}
+              badge={list.newCount > 0 ? <NewSticker label={`${list.newCount} new`} /> : null}
+              menu={
+                <ListMenu
+                  size="card"
+                  list={list}
+                  color={listColorKey(list.color, index)}
+                  manage={list.role === "owner"}
+                  currentUserId={session.user.id}
+                />
+              }
             />
           ))}
         </CardStack>
@@ -149,12 +183,33 @@ function ListsPage() {
 
         {lists.isPending ? <p className="text-sm font-semibold text-ink/60">Loading lists...</p> : null}
         {lists.isError ? <p className="text-sm font-semibold text-destructive">{lists.error.message}</p> : null}
-        {lists.data?.length === 0 ? (
-          <p className="text-sm font-semibold text-ink/60">
-            No lists yet. Open "All recipes" and use the save button to make one.
-          </p>
+        {/* Under the lists, and the empty state when there are none. mb: room above the bottom nav's
+            "+" (it sticks up past main's padding), so this card is never under it with a long stack */}
+        {lists.data ? (
+          <div className="mt-1 mb-12">
+            <AddStackCard
+              onClick={() => setCreating(true)}
+              title={lists.data.length === 0 ? "Make your first list" : "New list"}
+              subtitle={
+                lists.data.length === 0 ? "Group recipes for a week, a party, a person..." : "Group more recipes together"
+              }
+            />
+          </div>
         ) : null}
       </div>
+
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New list</DialogTitle>
+          </DialogHeader>
+          <ListForm
+            submitLabel="Create"
+            onSave={(values) => create.mutateAsync(values)}
+            onDone={() => setCreating(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
