@@ -221,8 +221,10 @@ function CartRecipes({ cart, menu }: { cart: Cart; menu: ReactNode }) {
         <h2 className="text-sm font-bold text-ink/70">{recipesLabel(cart.recipes.length)}</h2>
         {menu}
       </div>
-      {/* Phones: a row you swipe. Computers: wraps into a grid beside the shopping list */}
-      <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pt-1 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:grid lg:grid-cols-3 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
+      {/* Phones and tablets: a row you swipe, running to the screen edges (matches the page padding) so
+          the last card scrolls fully into view. Computers: wraps into as many columns as fit beside the
+          shopping list, never narrower than a card. */}
+      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pt-1 pb-3 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
         <AnimatePresence initial={false}>
           {cart.recipes.map((recipe) => (
             <motion.li
@@ -231,7 +233,7 @@ function CartRecipes({ cart, menu }: { cart: Cart; menu: ReactNode }) {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: removing(recipe.id) ? 0.4 : 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
-              className="relative w-36 shrink-0 lg:w-auto"
+              className="relative w-36 shrink-0 snap-start lg:w-auto"
             >
               <Link
                 to="/recipes/$recipeId"
@@ -244,10 +246,13 @@ function CartRecipes({ cart, menu }: { cart: Cart; menu: ReactNode }) {
                   className="aspect-4/3 w-full border-b-2 border-ink object-cover"
                   fallback={<NoRecipeImage className="aspect-4/3 border-b-2 border-ink bg-doodle-sky" />}
                 />
-                <span className="line-clamp-2 px-2.5 py-2 text-xs leading-snug font-bold">{recipe.title}</span>
+                {/* One line, cut with "..." (the full title is on hover and on the recipe) */}
+                <span title={recipe.title} className="truncate px-2.5 py-2 text-xs leading-snug font-bold">
+                  {recipe.title}
+                </span>
               </Link>
               {recipe.isNew ? (
-                <NewSticker by={recipe.addedBy} className="pointer-events-none absolute top-1.5 left-1.5 max-w-[calc(100%-3rem)]" />
+                <NewSticker by={recipe.addedBy} className="pointer-events-none absolute top-1.5 left-1.5 max-w-[calc(100%-2.75rem)]" />
               ) : null}
               {/* The one exception to the "⋯" rule: taking a recipe out of the cart is quick and easy to
                   undo (add it back), so it's a plain X that does it right away */}
@@ -256,7 +261,7 @@ function CartRecipes({ cart, menu }: { cart: Cart; menu: ReactNode }) {
                 aria-label={`Take ${recipe.title} out of the cart`}
                 disabled={removing(recipe.id)}
                 onClick={() => setInCart.mutate({ recipeId: recipe.id, inCart: false })}
-                className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-full border-2 border-ink bg-paper shadow-doodle-sm transition-colors outline-none hover:bg-destructive hover:text-paper focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:shadow-none"
+                className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full border-2 border-ink bg-paper shadow-doodle-sm transition-colors outline-none hover:bg-destructive hover:text-paper focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:shadow-none"
               >
                 <SketchIcon icon={Cancel01Icon} size={14} roughness={2} aria-hidden />
               </button>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon } from "sketchicon";
-import { Cancel01Icon, CheckListIcon, Delete02Icon } from "@sketchicon/hugeicons";
+import { Cancel01Icon, CheckListIcon, Delete02Icon, PencilEdit02Icon } from "@sketchicon/hugeicons";
 import { MoreMenu, MoreMenuItem } from "@/components/MoreMenu";
 import { TopBar } from "@/components/TopBar";
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -115,11 +115,14 @@ function RecipesPage() {
                   <AddToCartButton recipeId={recipe.id} />
                 </>
               }
-              menu={
-                <MoreMenuItem icon={Delete02Icon} destructive onSelect={() => setDeletingOne(recipe.id)}>
-                  Delete recipe
-                </MoreMenuItem>
-              }
+              menu={[
+                {
+                  label: "Edit recipe",
+                  icon: PencilEdit02Icon,
+                  onClick: () => navigate({ to: "/recipes/$recipeId/edit", params: { recipeId: recipe.id } }),
+                },
+                { label: "Delete recipe", icon: Delete02Icon, destructive: true, onClick: () => setDeletingOne(recipe.id) },
+              ]}
             />
           ))}
         </div>

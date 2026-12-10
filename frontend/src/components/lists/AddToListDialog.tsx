@@ -143,8 +143,9 @@ export function AddToListDialog({
       </DrawerTrigger>
 
       <DrawerContent className="bg-background text-ink">
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
-          <div className="flex items-end gap-3">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto overscroll-contain *:shrink-0 px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
+          {/* Stays at the top while the lists scroll under it */}
+          <div className="sticky -top-2 z-10 -mx-4 -mt-2 flex items-end gap-3 bg-background px-4 pt-2 pb-1 sm:-mx-6 sm:px-6">
             <div className="min-w-0 flex-1">
               <DrawerTitle className="font-heading text-xl leading-tight font-semibold text-ink">
                 Save to list
