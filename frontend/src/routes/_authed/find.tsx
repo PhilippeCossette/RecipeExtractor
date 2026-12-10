@@ -169,7 +169,7 @@ function FindRecipesPage() {
 function ResultCard({ result, onSave }: { result: WebRecipeResult; onSave: () => void }) {
   const time = formatMinutes(result.totalMinutes);
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-paper p-4 text-ink shadow-doodle">
+    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border-2 border-ink bg-paper p-4 text-ink shadow-doodle">
       <div className="flex flex-col gap-1.5">
         <span className="w-fit max-w-full -rotate-1 truncate rounded-full border-2 border-ink bg-doodle-lemon px-2.5 py-0.5 text-xs font-bold">
           {result.siteName}
@@ -198,15 +198,16 @@ function ResultCard({ result, onSave }: { result: WebRecipeResult; onSave: () =>
           ))}
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={onSave} pill>
-          <SketchIcon icon={Download04Icon} size={18} aria-hidden />
-          Save recipe
+      {/* Two equal columns: always side by side, even on the smallest phones */}
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={onSave} pill className="min-w-0 px-3">
+          <SketchIcon icon={Download04Icon} size={18} aria-hidden className="shrink-0" />
+          <span className="truncate">Save recipe</span>
         </Button>
-        <Button asChild variant="ghost" pill>
+        <Button asChild variant="outline" pill className="min-w-0 px-3">
           <a href={result.url} target="_blank" rel="noopener noreferrer">
-            Open site
-            <SketchIcon icon={ArrowUpRight01Icon} size={16} aria-hidden />
+            <span className="truncate">Open site</span>
+            <SketchIcon icon={ArrowUpRight01Icon} size={16} aria-hidden className="shrink-0" />
           </a>
         </Button>
       </div>
