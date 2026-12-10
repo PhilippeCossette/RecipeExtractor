@@ -13,7 +13,6 @@ import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { cartQuery, useCart, useCheckCartItem, useClearCart, useSetRecipeInCart } from "@/hooks/useCart";
 import type { Cart, CartItem } from "@/types/cart";
-import { formatAmount } from "@/utils/formatAmount";
 
 export const Route = createFileRoute("/_authed/cart")({
   loader: ({ context }) => context.queryClient.ensureQueryData(cartQuery()),
@@ -25,8 +24,8 @@ const recipesLabel = (n: number) => (n === 1 ? "1 recipe" : `${n} recipes`);
 
 /**
  * The household's shopping cart: the recipes in it, then one shopping list made from all of them.
- * The same ingredient from several recipes is one line with its total, and under it where each part
- * goes ("1 tbsp · Focaccia"). Ticked items drop to "Got it". Everyone in the household shares it.
+ * The same ingredient from several recipes is one line, with the recipes that use it under it
+ * ("For Focaccia · Pasta"). Ticked items drop to "Got it". Everyone in the household shares it.
  */
 function CartPage() {
   const cart = useCart();
@@ -204,9 +203,10 @@ function ShoppingList({ items }: { items: CartItem[] }) {
   );
 }
 
-/** One ingredient: tick, name, total, and under it where each part goes. Tap anywhere to tick. */
+/** One ingredient: tick, name, and under it the recipes that use it. Tap anywhere to tick. */
 function ItemRow({ item, onToggle }: { item: CartItem; onToggle: () => void }) {
-  const total = item.totals.map((t) => formatAmount(t.quantity, t.unit)).join(" + ");
+  // Each recipe once, even when it lists the ingredient twice (e.g. dough and topping)
+  const recipes = [...new Set(item.uses.map((use) => use.recipeTitle))];
   return (
     <motion.li
       layout="position"
@@ -228,30 +228,15 @@ function ItemRow({ item, onToggle }: { item: CartItem; onToggle: () => void }) {
           <TickCircle checked={item.checked} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-3">
-            <span
-              className={cn(
-                "min-w-0 flex-1 font-bold first-letter:uppercase",
-                item.checked && "text-ink/45 line-through decoration-2",
-              )}
-            >
-              {item.name}
-            </span>
-            {total ? (
-              <span className={cn("shrink-0 text-sm font-bold tabular-nums", item.checked ? "text-ink/40" : "text-ink")}>
-                {total}
-              </span>
-            ) : null}
+          <span
+            className={cn(
+              "block font-bold first-letter:uppercase",
+              item.checked && "text-ink/45 line-through decoration-2",
+            )}
+          >
+            {item.name}
           </span>
-          <span className="mt-1 flex flex-col gap-0.5">
-            {item.uses.map((use, i) => (
-              <span key={`${use.recipeId}-${i}`} className="truncate text-xs font-semibold text-ink/55">
-                <span className="text-ink/75">{formatAmount(use.quantity, use.unit, use.quantityMax) || use.notes || "some"}</span>
-                {" · "}
-                {use.recipeTitle}
-              </span>
-            ))}
-          </span>
+          <span className="mt-0.5 block text-xs font-semibold text-ink/55">For {recipes.join(" · ")}</span>
         </span>
       </button>
     </motion.li>
