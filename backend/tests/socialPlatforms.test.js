@@ -99,7 +99,7 @@ test("YouTube: recipe in the description, title used as the name", async () => {
   setYouTubeProvider({
     fetchVideo: async () => ({
       title: "15-Minute Garlic Noodles #shorts",
-      description: "Ingredients:\n- 200 g noodles\n- 4 garlic cloves\n- 2 tbsp butter\nCook the noodles, fry the garlic in butter, toss.",
+      description: "Ingredients:\n- 200 g noodles\n- 4 garlic cloves\n- 2 tbsp butter\nInstructions:\n1. Cook the noodles.\n2. Fry the garlic in butter.\n3. Toss.",
       author: "Chef Jo", handle: "chefjo", thumbnail: "https://img.youtube.com/vi/abcdefghijk/maxresdefault.jpg", durationSeconds: 45,
     }),
     fetchTranscript: async () => { transcriptCalls++; return null; },

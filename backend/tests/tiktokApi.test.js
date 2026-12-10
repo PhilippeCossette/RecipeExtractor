@@ -57,7 +57,7 @@ beforeEach(() => {
 afterEach(() => Object.assign(config.scrapeCreators, { enabled: false, apiKey: null }));
 
 test("1. caption from the TikTok API has the recipe: rules only, nothing else called", async () => {
-  setTikTokProvider({ fetchVideo: apiReturns({ caption: "Soup Ingredients: - 1 onion - 2 cups broth" }) });
+  setTikTokProvider({ fetchVideo: apiReturns({ caption: "Soup Ingredients: - 1 onion - 2 cups broth Instructions: 1. Soften the onion. 2. Add the broth and simmer." }) });
   const r = await extractTikTokRecipe({ url: LINK });
   assert.equal(r.found, true);
   assert.equal(r.extractionMethod, "caption");
@@ -92,7 +92,7 @@ test("a caption with quantities still gets the AI caption step before the audio"
 });
 
 test("a caption sent by the app overrides the API's caption", async () => {
-  const r = await extractTikTokRecipe({ url: LINK, caption: "Soup Ingredients: - 1 onion - 2 cups broth" });
+  const r = await extractTikTokRecipe({ url: LINK, caption: "Soup Ingredients: - 1 onion - 2 cups broth Instructions: 1. Soften the onion. 2. Add the broth and simmer." });
   assert.equal(r.extractionMethod, "caption");
 });
 
@@ -119,7 +119,7 @@ test("download failure is reported, not thrown", async () => {
 
 test("TikTok API error -> warning, falls back to the app's caption", async () => {
   setTikTokProvider({ fetchVideo: async () => { throw new Error("the ScrapeCreators account is out of credits"); } });
-  const r = await extractTikTokRecipe({ url: LINK, caption: "Soup Ingredients: - 1 onion - 2 cups broth" });
+  const r = await extractTikTokRecipe({ url: LINK, caption: "Soup Ingredients: - 1 onion - 2 cups broth Instructions: 1. Soften the onion. 2. Add the broth and simmer." });
   assert.equal(r.found, true);
   assert.match(r.warnings[0], /out of credits/);
 });

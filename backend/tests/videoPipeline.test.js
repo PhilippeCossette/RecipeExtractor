@@ -58,11 +58,48 @@ beforeEach(() => {
 });
 
 test("1. a well-formatted caption is parsed by rules: no AI, no transcription", async () => {
+  const caption =
+    "Rice Ingredients: - 2 cups rice - 3 cups water Instructions: 1. Rinse the rice. 2. Cook with the water for 18 minutes.";
+  const r = await recipeFromSources({ caption, file: VIDEO });
+  assert.equal(r.found, true);
+  assert.equal(r.extractionMethod, "caption");
+  assert.equal(r.instructions.length, 2);
+  assert.equal(aiCalls.length, 0);
+  assert.equal(transcribeCalls.length, 0);
+});
+
+test("ingredients in the caption, steps only spoken: the video is transcribed for the steps", async () => {
+  const r = await recipeFromSources({ caption: "Rice Ingredients: - 2 cups rice - 3 cups water", file: VIDEO });
+  assert.equal(r.found, true);
+  assert.equal(r.extractionMethod, "ai-transcript");
+  assert.deepEqual(
+    r.instructions.map((s) => s.text),
+    ["Rinse the rice.", "Cook with the water for 18 minutes."],
+  );
+  assert.equal(transcribeCalls.length, 1);
+  // Claude gets both: exact quantities from the caption, steps from the audio
+  const message = aiCalls[0].messages[0].content;
+  assert.match(message, /<caption>[\s\S]*2 cups rice/);
+  assert.match(message, /<transcript>[\s\S]*rinse it/);
+});
+
+test("ingredients-only caption and no video: the caption's recipe, without steps", async () => {
+  const r = await recipeFromSources({ caption: "Rice Ingredients: - 2 cups rice - 3 cups water" });
+  assert.equal(r.found, true);
+  assert.equal(r.extractionMethod, "caption");
+  assert.equal(r.instructions.length, 0);
+  assert.match(r.warnings.at(-1), /^No steps:/);
+  assert.equal(transcribeCalls.length, 0);
+});
+
+test("ingredients-only caption, but the audio has no recipe: the caption's recipe is kept", async () => {
+  aiAnswer = { ...RICE, isRecipe: false, ingredients: [], instructions: [] };
   const r = await recipeFromSources({ caption: "Rice Ingredients: - 2 cups rice - 3 cups water", file: VIDEO });
   assert.equal(r.found, true);
   assert.equal(r.extractionMethod, "caption");
-  assert.equal(aiCalls.length, 0);
-  assert.equal(transcribeCalls.length, 0);
+  assert.deepEqual(r.ingredients, ["2 cups rice", "3 cups water"]);
+  assert.equal(transcribeCalls.length, 1);
+  assert.match(r.warnings.at(-1), /^No steps:/);
 });
 
 test("2. a messy caption goes to AI", async () => {
