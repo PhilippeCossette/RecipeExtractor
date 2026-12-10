@@ -45,7 +45,8 @@ function DrawerOverlay({
 /**
  * Phones: slides up from the bottom edge, full width, up to 92% of the screen (the body scrolls).
  * Wider screens: a floating panel centred above the bottom, so it doesn't stretch across a monitor.
- * Put the body in `flex min-h-0 flex-1 flex-col overflow-y-auto` so long content scrolls inside it.
+ * Put the body in `flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0` so long content scrolls inside it
+ * (*:shrink-0: otherwise its children squash to fit, clipping instead of scrolling).
  */
 function DrawerContent({
   className,

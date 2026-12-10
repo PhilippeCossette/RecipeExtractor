@@ -4,7 +4,6 @@ import { RemoveCircleIcon } from "@sketchicon/hugeicons";
 import { StackPage } from "@/components/CardStack";
 import { ListMenu } from "@/components/lists/ListMenu";
 import { listColorClass, listColorKey } from "@/components/lists/listColors";
-import { MoreMenuItem } from "@/components/MoreMenu";
 import { NewSticker } from "@/components/NewSticker";
 import { RecipeCard } from "@/components/RecipeCard";
 import { useMarkListSeen } from "@/hooks/useUpdates";
@@ -96,16 +95,17 @@ function ListPage() {
             recipe={recipe}
             badge={recipe.isNew ? <NewSticker by={recipe.addedBy} /> : null}
             menu={
-              l?.permissions.edit ? (
-                <MoreMenuItem
-                  icon={RemoveCircleIcon}
-                  destructive
-                  disabled={remove.isPending && remove.variables?.recipeId === recipe.id}
-                  onSelect={() => remove.mutate({ listId, recipeId: recipe.id, inList: false })}
-                >
-                  Remove from list
-                </MoreMenuItem>
-              ) : null
+              l?.permissions.edit
+                ? [
+                    {
+                      label: "Remove from list",
+                      icon: RemoveCircleIcon,
+                      destructive: true,
+                      disabled: remove.isPending && remove.variables?.recipeId === recipe.id,
+                      onClick: () => remove.mutate({ listId, recipeId: recipe.id, inList: false }),
+                    },
+                  ]
+                : undefined
             }
           />
         ))}
