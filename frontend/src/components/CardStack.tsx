@@ -120,7 +120,7 @@ export function StackPage({
             document.body,
           )}
 
-      <TopBar title={title} backTo={backTo} />
+      <TopBar title={title} backTo={backTo} background={color} />
       {subtitle || actions ? (
         <div className="flex min-h-11 items-center gap-3">
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink/70">{subtitle}</span>
