@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon, type SketchGeometry } from "sketchicon";
 import { PlusSignIcon, Link04Icon, Search01Icon, ScanImageIcon, PencilEdit02Icon } from "@sketchicon/hugeicons";
+import { ScanPhotoDrawer } from "@/components/ScanPhotoDrawer";
 import { PasteLinkDrawer } from "@/components/PasteLinkDrawer";
 
 /** How hand-drawn the icons look: 0 = clean, 1.5 = default, ~3 = very wobbly. */
@@ -17,7 +18,7 @@ const MENU_ITEMS: {
   color: string;
   /** Not built yet: shows a "soon" tag. */
   soon?: boolean;
-  /** What tapping it opens: the paste-link sheet, the "New recipe" page, or the "Scan a recipe" page. */
+  /** What tapping it opens: the paste-link sheet, the "New recipe" page, or the scan-a-photo sheet. */
   opens?: "paste-link" | "write" | "scan";
 }[] = [
   {
@@ -77,19 +78,21 @@ export function AddRecipeButton({
   className?: string;
 }) {
   const [pasteLinkOpen, setPasteLinkOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const navigate = useNavigate();
 
   const choose = (opens: "paste-link" | "write" | "scan" | undefined) => {
     if (!opens) return;
     onOpenChange(false);
     if (opens === "paste-link") setPasteLinkOpen(true);
-    else if (opens === "scan") navigate({ to: "/recipes/scan" });
+    else if (opens === "scan") setScanOpen(true);
     else navigate({ to: "/recipes/new" });
   };
 
   return (
     <div className="relative ">
       <PasteLinkDrawer open={pasteLinkOpen} onOpenChange={setPasteLinkOpen} />
+      <ScanPhotoDrawer open={scanOpen} onOpenChange={setScanOpen} />
 
       <AnimatePresence>
         {open && (

@@ -97,7 +97,7 @@ export async function removeRecipeImageController(req, res) {
 }
 
 /**
- * POST /recipes/scan  multipart { photos: 1-4 images, in page order }
+ * POST /recipes/scan  multipart { photos: 1-4 images of one recipe, any order }
  * Reads a recipe from photos (cookbook pages, a handwritten card). Nothing is saved: the app shows
  * the recipe in the editor to check, then saves it with POST /recipes/manual.
  * 200 { recipe } (RecipeResponse) or 422 { error } when no recipe was found.
