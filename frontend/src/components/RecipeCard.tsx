@@ -13,7 +13,13 @@ import type { SavedRecipeSummary } from "@/types/recipe";
 
 type RecipeCardRecipe = Pick<
   SavedRecipeSummary,
-  "id" | "title" | "image" | "siteName" | "yield" | "ingredientsCount" | "timesMinutes"
+  | "id"
+  | "title"
+  | "image"
+  | "siteName"
+  | "yield"
+  | "ingredientsCount"
+  | "timesMinutes"
 >;
 
 /** A pastel picked from the recipe id, so a recipe without a photo always gets the same colour. */
@@ -61,7 +67,11 @@ export function RecipeCard({
           src={recipe.image}
           alt=""
           className="aspect-video w-full object-cover"
-          fallback={<NoRecipeImage className={cn("aspect-video", placeholderColor(recipe.id))} />}
+          fallback={
+            <NoRecipeImage
+              className={cn("aspect-video", placeholderColor(recipe.id))}
+            />
+          }
         />
 
         {recipe.siteName ? (
@@ -75,18 +85,26 @@ export function RecipeCard({
             aria-hidden
             className={cn(
               "absolute top-3 right-3 grid size-8 place-items-center rounded-full border-2 border-ink shadow-doodle-sm transition-colors",
-              selected ? "bg-primary text-primary-foreground" : "bg-paper/90 text-transparent",
+              selected
+                ? "bg-primary text-primary-foreground"
+                : "bg-paper/90 text-transparent",
             )}
           >
             <SketchIcon icon={Tick02Icon} size={18} roughness={1} />
           </span>
         ) : null}
 
-        {badge ? <span className="absolute bottom-3 left-3 max-w-[70%]">{badge}</span> : null}
+        {badge ? (
+          <span className="absolute bottom-3 left-3 max-w-[70%]">{badge}</span>
+        ) : null}
 
         {selection || !menu?.length ? null : (
           // z-10: above the stretched link, so a tap opens the actions and not the recipe
-          <CardActions label={`Actions for ${recipe.title}`} actions={menu} className="absolute top-3 right-3 z-10" />
+          <CardActions
+            label={`Actions for ${recipe.title}`}
+            actions={menu}
+            className="absolute top-3 right-3 z-10"
+          />
         )}
       </div>
 
@@ -105,23 +123,33 @@ export function RecipeCard({
         <RecipeMeta recipe={recipe} />
       </div>
 
-      {/* relative z-10: sits above the stretched link so the buttons get their own clicks. */}
+      {/*
+        A plain row: actions on the left, "View recipe" pushed to the right.
+        relative z-10: above the stretched link, so the buttons get their own clicks.
+        The label only shows when the card is wide enough for it next to the actions (two 52px
+        buttons + "View recipe" need ~21rem); below that it's just the arrow. min-w-0 lets the
+        button shrink instead of ever pushing out of the card.
+      */}
       <footer className="relative z-10 flex items-center gap-2 border-t-2 border-ink bg-muted px-4 py-3">
-        {actions ? <div className="flex min-w-0 items-center gap-2">{actions}</div> : null}
-        {/* Narrow cards (small phones): just the arrow, so it fits next to the actions */}
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
         <Button
           asChild
           variant="outline"
           size="xl"
-          className="ml-auto shrink-0 px-4 @max-[17rem]/card:h-11 @min-[19rem]/card:px-6"
+          className="ml-auto min-w-0 shrink px-4 @min-[22rem]/card:px-5"
         >
-          <Link to="/recipes/$recipeId" params={{ recipeId: recipe.id }} tabIndex={-1} aria-label="View recipe">
-            <span className="hidden @min-[19rem]/card:inline">View recipe</span>
+          <Link
+            to="/recipes/$recipeId"
+            params={{ recipeId: recipe.id }}
+            tabIndex={-1}
+            aria-label="View recipe"
+          >
+            <span className="hidden truncate @min-[22rem]/card:inline">View recipe</span>
             <SketchIcon
               icon={ArrowRight02Icon}
               size={24}
               aria-hidden
-              className="transition-transform group-hover/recipe:translate-x-0.5"
+              className="shrink-0 transition-transform group-hover/recipe:translate-x-0.5"
             />
           </Link>
         </Button>
