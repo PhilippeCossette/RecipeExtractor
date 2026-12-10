@@ -1,6 +1,7 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { TryDemoButton } from "@/components/auth/TryDemoButton";
 import { clearSession, getSession } from "@/lib/sessionQuery";
 
 /** Only pages of this app ("/invite/abc"), never another site ("//evil.com", "https://..."). */
@@ -27,14 +28,22 @@ function AuthPage() {
   const { queryClient } = Route.useRouteContext();
   const { redirect: next } = Route.useSearch();
 
+  const signedIn = () => {
+    clearSession(queryClient);
+    const target = safeRedirect(next);
+    if (target) navigate({ href: target });
+    else navigate({ to: "/home" });
+  };
+
   return (
-    <main className="flex min-h-svh items-center justify-center p-4">
-      <AuthForm
+    <main className="flex min-h-svh flex-col items-center justify-center gap-5 p-4">
+      <h1 className="sr-only">Recipe Extractor</h1>
+      <AuthForm onSuccess={signedIn} />
+      {/* The demo opens on the recipes it starts with */}
+      <TryDemoButton
         onSuccess={() => {
           clearSession(queryClient);
-          const target = safeRedirect(next);
-          if (target) navigate({ href: target });
-          else navigate({ to: "/home" });
+          navigate({ to: "/recipes" });
         }}
       />
     </main>

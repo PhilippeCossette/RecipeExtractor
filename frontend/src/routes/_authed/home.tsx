@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { DemoNotice } from "@/components/DemoNotice";
 import { TopBar } from "@/components/TopBar";
 import { ExtractRecipeDialog } from "@/components/ExtractRecipeDialog";
 import { RecipeForm } from "@/components/RecipeForm";
 import { useExtractRecipe } from "@/hooks/useExtractRecipe";
+import { isDemoEmail } from "@/lib/demo";
 
 export const Route = createFileRoute("/_authed/home")({
   component: HomePage,
@@ -11,11 +13,13 @@ export const Route = createFileRoute("/_authed/home")({
 /** Paste a link: a popup shows each step, then the saved recipe opens (/recipes/:id), or the popup shows why it failed. */
 function HomePage() {
   const extract = useExtractRecipe();
+  const { session } = Route.useRouteContext();
 
   return (
     <div className="flex flex-col gap-6">
       <TopBar title="Home" />
       <div className="page-narrow flex flex-col gap-6">
+        {isDemoEmail(session.user.email) ? <DemoNotice /> : null}
         <h2 className="text-xl font-semibold">Get a recipe</h2>
         <RecipeForm pending={extract.isPending} onSubmit={(url) => extract.start(url)} />
 

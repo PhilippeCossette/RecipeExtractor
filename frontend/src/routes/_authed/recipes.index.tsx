@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon } from "sketchicon";
 import { Cancel01Icon, CheckListIcon, Delete02Icon, PencilEdit02Icon } from "@sketchicon/hugeicons";
 import { MoreMenu, MoreMenuItem } from "@/components/MoreMenu";
+import { DemoNotice } from "@/components/DemoNotice";
 import { TopBar } from "@/components/TopBar";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { savedRecipesQuery, useDeleteRecipes, useSavedRecipes } from "@/hooks/useSavedRecipes";
 import { filterRecipes, RecipeFiltersSearchSchema, type RecipeFilters } from "@/utils/recipeFilters";
+import { isDemoEmail } from "@/lib/demo";
 
 export const Route = createFileRoute("/_authed/recipes/")({
   // Search, filters and sort live in the URL (?q=&source=&time=&sort=), so going back keeps them
@@ -36,6 +38,7 @@ export const Route = createFileRoute("/_authed/recipes/")({
 function RecipesPage() {
   const recipes = useSavedRecipes();
   const filters = Route.useSearch();
+  const { session } = Route.useRouteContext();
   const navigate = Route.useNavigate();
   const setFilters = useCallback(
     (patch: Partial<RecipeFilters>) =>
@@ -71,6 +74,7 @@ function RecipesPage() {
   return (
     <div className="flex flex-col gap-4">
       <TopBar title="Recipes" />
+      {isDemoEmail(session.user.email) ? <DemoNotice /> : null}
 
       {recipes.isPending ? <p className="text-sm font-semibold text-ink/70">Loading...</p> : null}
       {recipes.isError ? <p className="text-sm font-semibold text-destructive">{recipes.error.message}</p> : null}
