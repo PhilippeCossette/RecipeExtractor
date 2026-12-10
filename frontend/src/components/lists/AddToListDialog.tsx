@@ -135,7 +135,7 @@ export function AddToListDialog({
             {savedOnServer > 0 ? `Saved in ${listsLabel(savedOnServer)}` : "Save to list"}
           </Button>
         ) : (
-          <Button variant="soft" size={buttonSize} aria-label="Save to list">
+          <Button variant="soft" size={buttonSize} aria-label="Save to list" className="@max-[17rem]/card:size-11">
             <SketchIcon icon={SaveIcon} size={28} roughness={ICON_ROUGHNESS} aria-hidden />
           </Button>
         )}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon } from "sketchicon";
 import { ShoppingCartAdd01Icon, ShoppingCartCheck01Icon } from "@sketchicon/hugeicons";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { useInCart, useSetRecipeInCart } from "@/hooks/useCart";
 
@@ -73,22 +74,30 @@ export function AddToCartButton({
           {inCart ? "In cart" : "Add to cart"}
         </Button>
       ) : (
+        // Icon only (recipe cards): no room for a message, so a failed tap shows a red outline and
+        // the message on hover / to screen readers, without pushing the other buttons out of the row
         <Button
           variant="outline"
           size={size ?? "icon-xl"}
           aria-pressed={inCart}
+          aria-invalid={error ? true : undefined}
           aria-label={inCart ? "In cart (tap to take out)" : "Add to cart"}
-          title={inCart ? "In cart" : "Add to cart"}
+          title={error ?? (inCart ? "In cart" : "Add to cart")}
           onClick={toggle}
-          className={inCart ? "bg-doodle-mint hover:bg-doodle-mint/80" : undefined}
+          className={cn("@max-[17rem]/card:size-11", inCart && "bg-doodle-mint hover:bg-doodle-mint/80")}
         >
           {icon}
         </Button>
       )}
-      {error ? (
+      {error && showLabel ? (
         <p role="alert" className="w-full text-sm font-semibold text-destructive">
           {error}
         </p>
+      ) : null}
+      {error && !showLabel ? (
+        <span role="alert" className="sr-only">
+          {error}
+        </span>
       ) : null}
     </>
   );

@@ -63,9 +63,9 @@ export function RecipeCard({ recipe, actions }: { recipe: RecipeCardRecipe; acti
 
       {/* relative z-10: sits above the stretched link so the buttons get their own clicks. */}
       <footer className="relative z-10 flex items-center gap-2 border-t-2 border-ink bg-muted px-4 py-3">
-        <div className="flex items-center gap-2">{actions}</div>
+        <div className="flex min-w-0 items-center gap-2">{actions}</div>
         {/* Narrow cards (small phones): just the arrow, so it fits next to the actions */}
-        <Button asChild variant="outline" size="xl" className="ml-auto px-4 @min-[19rem]/card:px-6">
+        <Button asChild variant="outline" size="xl" className="ml-auto shrink-0 px-4 @max-[17rem]/card:h-11 @min-[19rem]/card:px-6">
           <Link to="/recipes/$recipeId" params={{ recipeId: recipe.id }} tabIndex={-1} aria-label="View recipe">
             <span className="hidden @min-[19rem]/card:inline">View recipe</span>
             <SketchIcon
