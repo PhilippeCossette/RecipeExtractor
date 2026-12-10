@@ -1,5 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteSavedRecipe, getSavedRecipe, listSavedRecipes } from "@/api/savedRecipes";
+import { deleteSavedRecipe, deleteSavedRecipes, getSavedRecipe, listSavedRecipes } from "@/api/savedRecipes";
+import { CART_KEY } from "@/hooks/useCart";
+import { LISTS_KEY } from "@/hooks/useLists";
 
 const SAVED_RECIPES_KEY = ["saved-recipes"] as const;
 
@@ -24,5 +26,19 @@ export function useDeleteRecipe() {
   return useMutation({
     mutationFn: (id: string) => deleteSavedRecipe(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SAVED_RECIPES_KEY }),
+  });
+}
+
+/** Delete several saved recipes at once. They also leave lists and the cart, so those refresh too. */
+export function useDeleteRecipes() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => deleteSavedRecipes(ids),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: SAVED_RECIPES_KEY }),
+        queryClient.invalidateQueries({ queryKey: LISTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: CART_KEY }),
+      ]),
   });
 }

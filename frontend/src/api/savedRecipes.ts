@@ -25,3 +25,9 @@ export function saveRecipe(recipe: RecipeResponse): Promise<{ recipe: SavedRecip
 export async function deleteSavedRecipe(id: string): Promise<void> {
   await apiRequest<null>(`/recipes/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+/** POST /recipes/delete { ids }: delete several saved recipes at once. Returns the ids that were deleted. */
+export async function deleteSavedRecipes(ids: string[]): Promise<string[]> {
+  const { deleted } = await apiRequest<{ deleted: string[] }>("/recipes/delete", { method: "POST", body: { ids } });
+  return deleted;
+}

@@ -41,6 +41,7 @@ router.get("/", (req, res) => {
       "GET /recipes/:id": "One saved recipe with all its data (needs sign-in)",
       "GET /recipes/:id/image": "The saved recipe's photo (our own copy, so it never expires)",
       "DELETE /recipes/:id": "Delete a saved recipe (needs sign-in)",
+      "POST /recipes/delete { ids }": "Delete several saved recipes at once (needs sign-in)",
       "GET /lists": "Your recipe lists with recipe counts (needs sign-in)",
       "POST /lists { name, description? }": "Create a list, e.g. Asian, Quick (needs sign-in)",
       "GET /lists/:id": "One list with its recipes (needs sign-in)",

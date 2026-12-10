@@ -269,3 +269,29 @@ test("the AI groups names the rules don't know, once per name", async () => {
     setAnthropicClient(null);
   }
 });
+
+test("delete several recipes at once: only your own, and they leave lists and the cart", async () => {
+  await signUp("fay");
+  await signUp("gus");
+  const a = await saveRecipe("fay", "Tacos", ["2 tortillas"]);
+  const b = await saveRecipe("fay", "Salsa", ["3 tomatoes"]);
+  const keep = await saveRecipe("fay", "Keep me", ["1 lime"]);
+  const notMine = await saveRecipe("gus", "Gus's stew", ["1 carrot"]);
+  await call("fay", `/cart/recipes/${a}`, { method: "PUT" });
+  const list = (await call("fay", "/lists", { method: "POST", body: { name: "Mexican" } })).body.list;
+  await call("fay", `/lists/${list.id}/recipes/${b}`, { method: "PUT" });
+
+  const res = await call("fay", "/recipes/delete", { method: "POST", body: { ids: [a, b, notMine] } });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.deleted.sort(), [a, b].sort());
+
+  const left = (await call("fay", "/recipes")).body.recipes.map((r) => r.title);
+  assert.deepEqual(left, ["Keep me"]);
+  assert.equal((await call("gus", `/recipes/${notMine}`)).status, 200, "someone else's recipe is untouched");
+  assert.deepEqual((await cartOf("fay")).recipes, []);
+  assert.equal((await call("fay", `/lists/${list.id}`)).body.list.recipes.length, 0);
+  void keep;
+
+  assert.equal((await call("fay", "/recipes/delete", { method: "POST", body: { ids: [] } })).status, 400);
+  assert.equal((await call("fay", "/recipes/delete", { method: "POST", body: { ids: ["nope"] } })).status, 400);
+});

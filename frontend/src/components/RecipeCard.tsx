@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { SketchIcon } from "sketchicon";
-import { ArrowRight02Icon } from "@sketchicon/hugeicons";
+import { ArrowRight02Icon, Tick02Icon } from "@sketchicon/hugeicons";
 import { cn } from "cn";
 import { STACK_COLORS } from "@/components/CardStack";
 import { NoRecipeImage } from "@/components/NoRecipeImage";
@@ -27,10 +27,27 @@ function placeholderColor(id: string) {
  * title, yield / ingredients / time, then a footer with `actions` and "View recipe".
  * The whole card opens the recipe; `actions` stay clickable on their own.
  * Used on /recipes (with "Add to list") and on a list's page (with "Remove").
+ *
+ * `selection`: select mode (e.g. picking recipes to delete). Tapping the card toggles it instead of
+ * opening it, and a tick shows on the photo.
  */
-export function RecipeCard({ recipe, actions }: { recipe: RecipeCardRecipe; actions?: ReactNode }) {
+export function RecipeCard({
+  recipe,
+  actions,
+  selection,
+}: {
+  recipe: RecipeCardRecipe;
+  actions?: ReactNode;
+  selection?: { selected: boolean; onToggle: () => void };
+}) {
+  const selected = selection?.selected ?? false;
   return (
-    <article className="group/recipe @container/card relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border-2 border-ink bg-paper text-ink shadow-doodle transition-[box-shadow,translate] duration-150 has-[a[data-card-link]:hover]:-translate-y-0.5 has-[a[data-card-link]:hover]:shadow-doodle-lg has-[a[data-card-link]:focus-visible]:ring-3 has-[a[data-card-link]:focus-visible]:ring-ring/40">
+    <article
+      className={cn(
+        "group/recipe @container/card relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border-2 border-ink bg-paper text-ink shadow-doodle transition-[box-shadow,translate] duration-150 has-[a[data-card-link]:hover]:-translate-y-0.5 has-[a[data-card-link]:hover]:shadow-doodle-lg has-[a[data-card-link]:focus-visible]:ring-3 has-[a[data-card-link]:focus-visible]:ring-ring/40",
+        selected && "-translate-y-0.5 shadow-doodle-lg ring-4 ring-primary",
+      )}
+    >
       <div className="relative border-b-2 border-ink">
         <RecipeImage
           src={recipe.image}
@@ -42,6 +59,18 @@ export function RecipeCard({ recipe, actions }: { recipe: RecipeCardRecipe; acti
         {recipe.siteName ? (
           <span className="absolute top-3 left-3 max-w-[70%] -rotate-2 truncate rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 text-xs font-bold shadow-doodle-sm">
             {recipe.siteName}
+          </span>
+        ) : null}
+
+        {selection ? (
+          <span
+            aria-hidden
+            className={cn(
+              "absolute top-3 right-3 grid size-8 place-items-center rounded-full border-2 border-ink shadow-doodle-sm transition-colors",
+              selected ? "bg-primary text-primary-foreground" : "bg-paper/90 text-transparent",
+            )}
+          >
+            <SketchIcon icon={Tick02Icon} size={18} roughness={1} />
           </span>
         ) : null}
       </div>
@@ -65,7 +94,12 @@ export function RecipeCard({ recipe, actions }: { recipe: RecipeCardRecipe; acti
       <footer className="relative z-10 flex items-center gap-2 border-t-2 border-ink bg-muted px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">{actions}</div>
         {/* Narrow cards (small phones): just the arrow, so it fits next to the actions */}
-        <Button asChild variant="outline" size="xl" className="ml-auto shrink-0 px-4 @max-[17rem]/card:h-11 @min-[19rem]/card:px-6">
+        <Button
+          asChild
+          variant="outline"
+          size="xl"
+          className="ml-auto shrink-0 px-4 @max-[17rem]/card:h-11 @min-[19rem]/card:px-6"
+        >
           <Link to="/recipes/$recipeId" params={{ recipeId: recipe.id }} tabIndex={-1} aria-label="View recipe">
             <span className="hidden @min-[19rem]/card:inline">View recipe</span>
             <SketchIcon
@@ -77,6 +111,17 @@ export function RecipeCard({ recipe, actions }: { recipe: RecipeCardRecipe; acti
           </Link>
         </Button>
       </footer>
+
+      {/* Select mode: one button over the whole card (actions included) that toggles it */}
+      {selection ? (
+        <button
+          type="button"
+          aria-pressed={selected}
+          aria-label={`Select ${recipe.title}`}
+          onClick={selection.onToggle}
+          className="absolute inset-0 z-20 cursor-pointer rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+        />
+      ) : null}
     </article>
   );
 }

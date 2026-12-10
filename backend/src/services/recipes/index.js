@@ -3,5 +3,6 @@ export { getRecipeImage, storeRecipeImage, isStoredImagePath, recipeImagePath } 
 export { listRecipes } from "./listRecipes.js";
 export { getRecipe } from "./getRecipe.js";
 export { deleteRecipe } from "./deleteRecipe.js";
+export { deleteRecipes } from "./deleteRecipes.js";
 export { findRecipeBySourceKey } from "./findRecipeBySourceKey.js";
 export { sourceKeyForRecipe, sourceKeyFromUrl } from "./sourceKey.js";

@@ -24,6 +24,11 @@ export const SaveRecipeSchema = z.object({
   recipe: RecipeSchema,
 });
 
+/** POST /recipes/delete { ids } */
+export const DeleteRecipesSchema = z.object({
+  ids: z.array(z.uuid("Not a recipe id")).min(1, "Pick at least one recipe").max(500),
+});
+
 /** /recipes/:id */
 export const RecipeIdSchema = z.object({
   id: z.uuid("Not a recipe id"),

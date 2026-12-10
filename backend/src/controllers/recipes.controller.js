@@ -1,5 +1,5 @@
 import { getListsForRecipe } from "../services/lists/index.js";
-import { deleteRecipe, getRecipe, getRecipeImage, listRecipes, saveRecipe } from "../services/recipes/index.js";
+import { deleteRecipe, deleteRecipes, getRecipe, getRecipeImage, listRecipes, saveRecipe } from "../services/recipes/index.js";
 
 // requireAuth sets req.user; validate() puts the checked input in req.valid.
 
@@ -42,6 +42,11 @@ export async function getRecipeImageController(req, res) {
     "Cross-Origin-Resource-Policy": "cross-origin",
   });
   res.send(Buffer.from(image.data));
+}
+
+/** POST /recipes/delete { ids }: delete several at once. Answers with the ids that were deleted. */
+export async function deleteRecipesController(req, res) {
+  res.json({ deleted: await deleteRecipes(req.user.id, req.valid.body.ids) });
 }
 
 /** DELETE /recipes/:id */
