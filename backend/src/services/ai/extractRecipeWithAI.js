@@ -6,7 +6,7 @@ import { getAnthropicClient } from "./anthropicClient.js";
 import { buildUserMessage, SYSTEM_PROMPT } from "./prompts.js";
 import { AiRecipeSchema } from "./recipeSchema.js";
 
-const fail = (reason) => ({ found: false, reason });
+export const fail = (reason) => ({ found: false, reason });
 
 function describeApiError(err) {
   if (err instanceof Anthropic.AuthenticationError) return "the Anthropic API key is invalid";
@@ -29,14 +29,26 @@ export async function extractRecipeWithAI({ caption, transcript }) {
   if (userMessage.length > config.ai.maxInputChars) {
     return fail(`The text is too long for AI extraction (over ${config.ai.maxInputChars} characters).`);
   }
+  return askClaudeForRecipe({
+    system: SYSTEM_PROMPT,
+    content: userMessage,
+    notFound: "The AI didn't find a recipe in this video.",
+    tooLong: "The AI response was cut off. Try a shorter video.",
+  });
+}
 
+/**
+ * One structured-output call that answers with a recipe (shared by the video and photo extractors).
+ * `content`: the user message (text, or image and text blocks). Never throws.
+ */
+export async function askClaudeForRecipe({ system, content, notFound, tooLong }) {
   let response;
   try {
     response = await getAnthropicClient().beta.messages.parse({
       model: config.ai.model,
       max_tokens: config.ai.maxTokens,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userMessage }],
+      system,
+      messages: [{ role: "user", content }],
       output_config: { effort: config.ai.effort, format: betaZodOutputFormat(AiRecipeSchema) },
       // If the model declines (safety classifier false positive), the API retries on a fallback model.
       betas: ["server-side-fallback-2026-07-01"],
@@ -59,12 +71,10 @@ export async function extractRecipeWithAI({ caption, transcript }) {
   });
 
   if (response.stop_reason === "refusal") return fail("The AI declined to process this content.");
-  if (response.stop_reason === "max_tokens") return fail("The AI response was cut off. Try a shorter video.");
+  if (response.stop_reason === "max_tokens") return fail(tooLong);
 
   const recipe = response.parsed_output;
   if (!recipe) return fail("The AI returned an unreadable answer.");
-  if (!recipe.isRecipe || recipe.ingredients.length === 0) {
-    return fail("The AI didn't find a recipe in this video.");
-  }
+  if (!recipe.isRecipe || recipe.ingredients.length === 0) return fail(notFound);
   return { found: true, recipe };
 }

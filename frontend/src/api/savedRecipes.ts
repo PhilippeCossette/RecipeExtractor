@@ -66,3 +66,16 @@ export async function removeRecipeImage(id: string): Promise<SavedRecipe> {
   return (await apiRequest<{ recipe: SavedRecipe }>(`/recipes/${encodeURIComponent(id)}/image`, { method: "DELETE" }))
     .recipe;
 }
+
+/**
+ * POST /recipes/scan: read a recipe from photos (cookbook pages, a handwritten card), in page order.
+ * Nothing is saved: the result goes to the editor to check first.
+ */
+export async function scanRecipe(photos: Blob[]): Promise<RecipeResponse> {
+  const form = new FormData();
+  photos.forEach((photo, i) => form.append("photos", photo, `page-${i + 1}.jpg`));
+  const res = await fetch(`${API_BASE_URL}/recipes/scan`, { method: "POST", credentials: "include", body: form });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.error || `Couldn't read the photos (HTTP ${res.status})`);
+  return body.recipe;
+}

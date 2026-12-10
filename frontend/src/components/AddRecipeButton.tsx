@@ -3,13 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon, type SketchGeometry } from "sketchicon";
-import {
-  PlusSignIcon,
-  Link04Icon,
-  Search01Icon,
-  ScanImageIcon,
-  PencilEdit02Icon,
-} from "@sketchicon/hugeicons";
+import { PlusSignIcon, Link04Icon, Search01Icon, ScanImageIcon, PencilEdit02Icon } from "@sketchicon/hugeicons";
 import { PasteLinkDrawer } from "@/components/PasteLinkDrawer";
 
 /** How hand-drawn the icons look: 0 = clean, 1.5 = default, ~3 = very wobbly. */
@@ -23,8 +17,8 @@ const MENU_ITEMS: {
   color: string;
   /** Not built yet: shows a "soon" tag. */
   soon?: boolean;
-  /** What tapping it opens: the paste-link sheet, or the "New recipe" page. */
-  opens?: "paste-link" | "write";
+  /** What tapping it opens: the paste-link sheet, the "New recipe" page, or the "Scan a recipe" page. */
+  opens?: "paste-link" | "write" | "scan";
 }[] = [
   {
     label: "Write it myself",
@@ -36,7 +30,7 @@ const MENU_ITEMS: {
     label: "Scan a photo",
     icon: ScanImageIcon,
     color: "bg-doodle-mint",
-    soon: true,
+    opens: "scan",
   },
   {
     label: "Search recipes",
@@ -85,10 +79,11 @@ export function AddRecipeButton({
   const [pasteLinkOpen, setPasteLinkOpen] = useState(false);
   const navigate = useNavigate();
 
-  const choose = (opens: "paste-link" | "write" | undefined) => {
+  const choose = (opens: "paste-link" | "write" | "scan" | undefined) => {
     if (!opens) return;
     onOpenChange(false);
     if (opens === "paste-link") setPasteLinkOpen(true);
+    else if (opens === "scan") navigate({ to: "/recipes/scan" });
     else navigate({ to: "/recipes/new" });
   };
 
@@ -115,9 +110,7 @@ export function AddRecipeButton({
                     whileHover={{ rotate: pair === "even" ? -2 : 2 }}
                     key={label}
                     style={{ zIndex: MENU_ITEMS.length - index }}
-                    className={
-                      pair === "even" ? "-translate-x-4" : "translate-x-4"
-                    }
+                    className={pair === "even" ? "-translate-x-4" : "translate-x-4"}
                   >
                     {/* relative: anchors the "soon" tag */}
                     <button
@@ -125,12 +118,7 @@ export function AddRecipeButton({
                       onClick={() => choose(opens)}
                       className={`relative flex w-full items-center gap-3 rounded-sm border-2 border-ink ${color} px-5 py-3 font-semibold text-ink shadow-doodle transition-transform hover:scale-[1.03] active:scale-98`}
                     >
-                      <SketchIcon
-                        icon={icon}
-                        size={26}
-                        roughness={ICON_ROUGHNESS}
-                        aria-hidden
-                      />
+                      <SketchIcon icon={icon} size={26} roughness={ICON_ROUGHNESS} aria-hidden />
                       <motion.span variants={textVariant}>{label}</motion.span>
 
                       {soon && (
@@ -172,12 +160,7 @@ export function AddRecipeButton({
             damping: 30,
           }}
         >
-          <SketchIcon
-            icon={PlusSignIcon}
-            size={28}
-            roughness={ICON_ROUGHNESS}
-            aria-hidden
-          />
+          <SketchIcon icon={PlusSignIcon} size={28} roughness={ICON_ROUGHNESS} aria-hidden />
         </motion.span>
       </button>
     </div>

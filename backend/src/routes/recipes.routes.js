@@ -8,10 +8,13 @@ import {
   listRecipesController,
   removeRecipeImageController,
   saveRecipeController,
+  scanRecipeController,
   updateRecipeController,
   uploadRecipeImageController,
 } from "../controllers/recipes.controller.js";
 import { requireAuth } from "../middleware/requireAuth.middleware.js";
+import { trackCost } from "../middleware/trackCost.middleware.js";
+import { uploadPhotos } from "../middleware/uploadPhotos.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   DeleteRecipesSchema,
@@ -31,6 +34,8 @@ router.use(requireAuth);
 router.get("/", validate({ query: ListRecipesQuerySchema }), listRecipesController);
 router.post("/", validate({ body: SaveRecipeSchema }), saveRecipeController);
 router.post("/manual", validate({ body: ManualRecipeSchema }), createManualRecipeController);
+// Signed in only (it costs an AI call). trackCost after the upload, like /video.
+router.post("/scan", uploadPhotos, trackCost, scanRecipeController);
 router.get("/:id", validate({ params: RecipeIdSchema }), getRecipeController);
 router.patch("/:id", validate({ params: RecipeIdSchema, body: UpdateRecipeSchema }), updateRecipeController);
 router.post("/delete", validate({ body: DeleteRecipesSchema }), deleteRecipesController);

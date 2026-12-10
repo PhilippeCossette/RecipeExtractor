@@ -1,3 +1,4 @@
+import { extractRecipeFromPhotos, toRecipeResponse } from "../services/ai/index.js";
 import { getListsForRecipe } from "../services/lists/index.js";
 import {
   createManualRecipe,
@@ -7,6 +8,7 @@ import {
   getRecipeImage,
   listRecipes,
   removeRecipeImage,
+  sniffImageType,
   saveRecipe,
   updateRecipe,
   uploadRecipeImage,
@@ -92,4 +94,35 @@ export async function removeRecipeImageController(req, res) {
   const recipe = await removeRecipeImage(req.user.id, req.valid.params.id);
   if (!recipe) return res.status(404).json({ error: "Recipe not found" });
   res.json({ recipe });
+}
+
+/**
+ * POST /recipes/scan  multipart { photos: 1-4 images, in page order }
+ * Reads a recipe from photos (cookbook pages, a handwritten card). Nothing is saved: the app shows
+ * the recipe in the editor to check, then saves it with POST /recipes/manual.
+ * 200 { recipe } (RecipeResponse) or 422 { error } when no recipe was found.
+ */
+export async function scanRecipeController(req, res) {
+  const files = req.files ?? [];
+  if (files.length === 0) return res.status(400).json({ error: "Add at least one photo of the recipe." });
+  const photos = [];
+  for (const file of files) {
+    const contentType = sniffImageType(file.buffer);
+    if (!contentType) {
+      return res.status(400).json({ error: "One of the files isn't a photo we can read (use JPEG, PNG, WebP or GIF)." });
+    }
+    photos.push({ buffer: file.buffer, contentType });
+  }
+
+  const result = await extractRecipeFromPhotos(photos);
+  if (!result.found) return res.status(422).json({ error: result.reason });
+  res.json({
+    recipe: toRecipeResponse(result.recipe, {
+      extractionMethod: "photo",
+      sourceUrl: null,
+      siteName: null,
+      image: null,
+      author: null,
+    }),
+  });
 }

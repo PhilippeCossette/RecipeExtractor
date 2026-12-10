@@ -449,3 +449,67 @@ test("upload, replace and remove your own recipe's photo", async () => {
   assert.equal(removed.body.recipe.image, null);
   assert.equal((await fetch(`${base}/recipes/${id}/image`)).status, 404);
 });
+
+test("scan a recipe from photos: images go to Claude in order, nothing is saved", async () => {
+  // Reuse an account (Better Auth limits how many sign-ups a test run can do in a few seconds)
+  if (!jars.hal) await signUp("hal");
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 3)]);
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 4)]);
+  let sent;
+  let isRecipe = true;
+  setAnthropicClient({
+    beta: {
+      messages: {
+        parse: async (params) => {
+          sent = params;
+          return {
+            stop_reason: "end_turn",
+            model: "claude-opus-5-5",
+            usage: { input_tokens: 10, output_tokens: 10 },
+            parsed_output: {
+              isRecipe, title: "Nana's scones", description: null, servings: null, yield: "8 scones",
+              prepMinutes: 10, cookMinutes: 15, totalMinutes: null,
+              ingredients: isRecipe ? ["2 cups flour", "1/2 cup butter"] : [], instructions: ["Mix.", "Bake."], tips: [],
+            },
+          };
+        },
+      },
+    },
+  });
+  config.ai.enabled = true;
+  const scan = (who, files) => {
+    const form = new FormData();
+    for (const [bytes, type] of files) form.append("photos", new Blob([bytes], { type }), "page.jpg");
+    return fetch(`${base}/recipes/scan`, {
+      method: "POST",
+      headers: { origin: "http://localhost:3001", ...(jars[who] ? { cookie: jars[who] } : {}) },
+      body: form,
+    });
+  };
+  const savedBefore = (await call("hal", "/recipes")).body.recipes.length;
+  try {
+    const res = await scan("hal", [[jpeg, "image/jpeg"], [png, "image/png"]]);
+    assert.equal(res.status, 200);
+    const { recipe } = await res.json();
+    assert.equal(recipe.title, "Nana's scones");
+    assert.deepEqual(recipe.ingredients, ["2 cups flour", "1/2 cup butter"]);
+    assert.equal(recipe.timesMinutes.total, 25);
+    const blocks = sent.messages[0].content;
+    assert.deepEqual(blocks.map((b) => b.type), ["image", "image", "text"]);
+    assert.equal(blocks[0].source.media_type, "image/jpeg");
+    assert.equal(blocks[1].source.media_type, "image/png", "the type comes from the bytes");
+    assert.equal(Buffer.from(blocks[1].source.data, "base64").equals(png), true);
+    assert.equal((await call("hal", "/recipes")).body.recipes.length, savedBefore, "scanning saves nothing");
+
+    // Not a recipe, not a photo, no photos, too many, not signed in
+    isRecipe = false;
+    assert.equal((await scan("hal", [[jpeg, "image/jpeg"]])).status, 422);
+    assert.equal((await scan("hal", [[Buffer.from("hello"), "image/jpeg"]])).status, 400);
+    assert.equal((await scan("hal", [])).status, 400);
+    assert.equal((await scan("hal", Array(5).fill([jpeg, "image/jpeg"]))).status, 400);
+    assert.equal((await scan("nobody", [[jpeg, "image/jpeg"]])).status, 401);
+  } finally {
+    setAnthropicClient(null);
+    config.ai.enabled = false;
+  }
+});

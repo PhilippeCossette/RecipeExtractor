@@ -6,6 +6,7 @@ export {
   recipeImagePath,
   uploadRecipeImage,
   removeRecipeImage,
+  sniffImageType,
 } from "./recipeImage.js";
 export { listRecipes } from "./listRecipes.js";
 export { getRecipe } from "./getRecipe.js";
