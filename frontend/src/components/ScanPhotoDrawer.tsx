@@ -201,28 +201,31 @@ export function ScanPhotoDrawer({ open, onOpenChange }: { open: boolean; onOpenC
                       ))}
                     </div>
                     {photos.length < MAX_PHOTOS ? (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-col gap-2">
                         <span className="text-xs font-semibold text-ink/60">More of the same recipe?</span>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          pill
-                          onClick={() => cameraRef.current?.click()}
-                          disabled={busy}
-                        >
-                          <SketchIcon icon={Camera01Icon} size={16} aria-hidden />
-                          Take another
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          pill
-                          onClick={() => uploadRef.current?.click()}
-                          disabled={busy}
-                        >
-                          <SketchIcon icon={ImageUploadIcon} size={16} aria-hidden />
-                          Upload more
-                        </Button>
+                        {/* Two equal columns: always side by side, even on the smallest phones */}
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button
+                            variant="outline"
+                            pill
+                            className="min-w-0 px-3"
+                            onClick={() => cameraRef.current?.click()}
+                            disabled={busy}
+                          >
+                            <SketchIcon icon={Camera01Icon} size={16} aria-hidden className="shrink-0" />
+                            <span className="truncate">Take another</span>
+                          </Button>
+                          <Button
+                            variant="outline"
+                            pill
+                            className="min-w-0 px-3"
+                            onClick={() => uploadRef.current?.click()}
+                            disabled={busy}
+                          >
+                            <SketchIcon icon={ImageUploadIcon} size={16} aria-hidden className="shrink-0" />
+                            <span className="truncate">Upload more</span>
+                          </Button>
+                        </div>
                       </div>
                     ) : null}
                     <Button size="lg" block onClick={read} disabled={busy}>
