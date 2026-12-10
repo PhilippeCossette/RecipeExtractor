@@ -1,5 +1,13 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteSavedRecipe, deleteSavedRecipes, getSavedRecipe, listSavedRecipes } from "@/api/savedRecipes";
+import {
+  createManualRecipe,
+  deleteSavedRecipe,
+  deleteSavedRecipes,
+  getSavedRecipe,
+  listSavedRecipes,
+  updateSavedRecipe,
+} from "@/api/savedRecipes";
+import type { RecipeFields } from "@/types/recipe";
 import { CART_KEY } from "@/hooks/useCart";
 import { LISTS_KEY } from "@/hooks/useLists";
 
@@ -34,6 +42,29 @@ export function useDeleteRecipes() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (ids: string[]) => deleteSavedRecipes(ids),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: SAVED_RECIPES_KEY }),
+        queryClient.invalidateQueries({ queryKey: LISTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: CART_KEY }),
+      ]),
+  });
+}
+
+/** Write a recipe from scratch ("Write it myself"). */
+export function useCreateManualRecipe() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (fields: RecipeFields) => createManualRecipe(fields),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: SAVED_RECIPES_KEY }),
+  });
+}
+
+/** Fill in or fix your own recipe. The cart refreshes too: its shopping list comes from the ingredients. */
+export function useUpdateRecipe(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (fields: Partial<RecipeFields>) => updateSavedRecipe(id, fields),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: SAVED_RECIPES_KEY }),

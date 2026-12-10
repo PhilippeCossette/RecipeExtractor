@@ -1,5 +1,10 @@
-import type { CostLog, CostSummary } from "@/types/admin";
+import type { AdminStats, CostLog, CostSummary } from "@/types/admin";
 import { apiRequest } from "./apiRequest";
+
+/** GET /admin/stats?days= (admins only): users, requests, spend and recipes, per day and per user */
+export function getAdminStats(days: number): Promise<AdminStats> {
+  return apiRequest<AdminStats>(`/admin/stats?days=${days}`);
+}
 
 /** GET /admin/costs/summary?days= (admins only) */
 export function getCostSummary(days: number): Promise<CostSummary> {

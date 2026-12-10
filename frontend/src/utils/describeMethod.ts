@@ -16,6 +16,8 @@ export function describeMethod(method?: string, transcriptSource?: string | null
       return "Read from the caption";
     case "ai-caption":
       return "AI read the caption";
+    case "manual":
+      return "Written by hand";
     case "ai-transcript":
       return (transcriptSource && TRANSCRIPT_LABELS[transcriptSource]) || "AI listened to the video";
     default:

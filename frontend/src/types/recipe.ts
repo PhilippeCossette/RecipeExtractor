@@ -67,3 +67,14 @@ export type SavedRecipe = SavedRecipeSummary & {
   data: RecipeResponse;
   lists?: { id: string; name: string }[];
 };
+
+/** What someone writes or fixes themselves (POST /recipes/manual, PATCH /recipes/:id). */
+export type RecipeFields = {
+  title: string;
+  description: string | null;
+  /** "Serves": free text ("4", "12 cookies"). */
+  yield: string | null;
+  timesMinutes: { prep: number | null; cook: number | null; total: number | null };
+  ingredients: string[];
+  instructions: InstructionStep[];
+};

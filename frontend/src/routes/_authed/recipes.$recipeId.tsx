@@ -1,11 +1,24 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { TopBar } from "@/components/TopBar";
+import { useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
+import { Delete02Icon, PencilEdit02Icon } from "@sketchicon/hugeicons";
 import { z } from "zod";
+import { TopBar } from "@/components/TopBar";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AddToListDialog } from "@/components/lists/AddToListDialog";
-import { RecipeResult } from "@/components/RecipeResult";
-import { savedRecipeQuery, useSavedRecipe } from "@/hooks/useSavedRecipes";
+import { MoreMenu, MoreMenuItem } from "@/components/MoreMenu";
+import { RecipeResult, type FillPart } from "@/components/RecipeResult";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { savedRecipeQuery, useDeleteRecipes, useSavedRecipe } from "@/hooks/useSavedRecipes";
 
 const SearchSchema = z.object({
   already: z.boolean().optional().catch(undefined), // set when the link had been saved before
@@ -20,17 +33,26 @@ export const Route = createFileRoute("/_authed/recipes/$recipeId")({
   component: SavedRecipePage,
 });
 
-/** One saved recipe: photo, stats, ingredients and steps, with "Save to list" and the lists it's in. */
+/**
+ * One saved recipe: photo, stats, ingredients and steps, with "Save to list" / "Add to cart" under
+ * the title. Your own recipe also has a "⋯" (edit, delete) and
+ * "Add your own..." where something is missing.
+ */
 function SavedRecipePage() {
   const { recipeId } = Route.useParams();
   const { already } = Route.useSearch();
   const recipe = useSavedRecipe(recipeId);
-  const lists = recipe.data?.lists ?? [];
+  const navigate = Route.useNavigate();
+  const [deleting, setDeleting] = useState(false);
+  const data = recipe.data;
+  const lists = data?.lists ?? [];
+  const edit = (focus?: FillPart) =>
+    navigate({ to: "/recipes/$recipeId/edit", params: { recipeId }, search: { focus } });
 
   return (
     <div className="flex flex-col gap-4">
       <TopBar title="Recipe" backTo="/recipes" />
-      <div className="page-narrow flex flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 lg:max-w-6xl">
         {already ? (
           <motion.p
             role="status"
@@ -50,39 +72,98 @@ function SavedRecipePage() {
           </div>
         ) : null}
 
-        {recipe.data ? (
+        {data ? (
           <RecipeResult
-            recipe={recipe.data.data}
+            recipe={data.data}
+            onFill={data.isMine ? edit : undefined}
             actions={
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Someone else's recipe, opened through a list shared with you: only its owner saves it to lists */}
-                {recipe.data.isMine ? (
-                  <AddToListDialog
-                    recipeId={recipe.data.id}
-                    recipeImage={recipe.data.image}
-                    inLists={lists}
-                    showLabel
-                    buttonSize="lg"
-                  />
+              // Fixed spots: the buttons keep their size whatever they say
+              <div className="flex items-start gap-2">
+                <div className={data.isMine ? "grid min-w-0 flex-1 grid-cols-2 gap-2" : "grid min-w-0 flex-1 grid-cols-1"}>
+                  {/* Someone else's recipe, opened through a list shared with you: only its owner saves it to lists */}
+                  {data.isMine ? (
+                    <AddToListDialog
+                      recipeId={data.id}
+                      recipeImage={data.image}
+                      inLists={lists}
+                      showLabel
+                      buttonSize="lg"
+                    />
+                  ) : null}
+                  {/* Any recipe you can open can go in the household's cart */}
+                  <AddToCartButton recipeId={data.id} showLabel />
+                </div>
+                {data.isMine ? (
+                  <MoreMenu label="Recipe options" className="size-10">
+                    <MoreMenuItem icon={PencilEdit02Icon} onSelect={() => edit()}>
+                      Edit recipe
+                    </MoreMenuItem>
+                    <DropdownMenuSeparator />
+                    <MoreMenuItem icon={Delete02Icon} destructive onSelect={() => setDeleting(true)}>
+                      Delete recipe
+                    </MoreMenuItem>
+                  </MoreMenu>
                 ) : null}
-                {/* Any recipe you can open can go in the household's cart */}
-                <AddToCartButton recipeId={recipe.data.id} showLabel />
-                {lists.map((list) => (
-                  <Link
-                    key={list.id}
-                    to="/lists/$listId"
-                    params={{ listId: list.id }}
-                    className="rounded-full border-2 border-ink bg-paper px-3 py-1 text-xs font-bold shadow-doodle-sm transition-transform hover:-translate-y-0.5"
-                  >
-                    {list.name}
-                  </Link>
-                ))}
               </div>
             }
           />
         ) : null}
+        {data?.isMine ? (
+          <DeleteRecipeDialog recipeId={data.id} title={data.title} open={deleting} onOpenChange={setDeleting} />
+        ) : null}
       </div>
     </div>
+  );
+}
+
+/** "Delete recipe" from the "⋯": asks first, then back to the recipes. */
+function DeleteRecipeDialog({
+  recipeId,
+  title,
+  open,
+  onOpenChange,
+}: {
+  recipeId: string;
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const del = useDeleteRecipes();
+  const navigate = useNavigate();
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) del.reset();
+        onOpenChange(next);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete "{title}"?</DialogTitle>
+          <DialogDescription>
+            It's removed from your recipes, your lists and the cart. This can't be undone.
+          </DialogDescription>
+        </DialogHeader>
+        {del.isError ? <p className="text-sm text-destructive">{del.error.message}</p> : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive-solid"
+            disabled={del.isPending}
+            onClick={async () => {
+              // Leave first, so the deleted recipe's page isn't refetched (it would be a 404)
+              await navigate({ to: "/recipes", replace: true });
+              del.mutate([recipeId]);
+            }}
+          >
+            {del.isPending ? "Deleting..." : "Delete recipe"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

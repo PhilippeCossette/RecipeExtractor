@@ -99,7 +99,7 @@ export function PasteLinkDrawer({
         {/* Scrolls when it's taller than the sheet (long error, many steps), starting from the top */}
         <div
           ref={contentRef}
-          className="mx-auto flex min-h-0 w-full max-w-md flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-8"
+          className="flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6"
         >
           {/* Header: same row as the list cards */}
           <div className="flex items-center gap-3">

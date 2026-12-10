@@ -1,5 +1,14 @@
 import { getListsForRecipe } from "../services/lists/index.js";
-import { deleteRecipe, deleteRecipes, getRecipe, getRecipeImage, listRecipes, saveRecipe } from "../services/recipes/index.js";
+import {
+  createManualRecipe,
+  deleteRecipe,
+  deleteRecipes,
+  getRecipe,
+  getRecipeImage,
+  listRecipes,
+  saveRecipe,
+  updateRecipe,
+} from "../services/recipes/index.js";
 
 // requireAuth sets req.user; validate() puts the checked input in req.valid.
 
@@ -54,4 +63,16 @@ export async function deleteRecipeController(req, res) {
   const deleted = await deleteRecipe(req.user.id, req.valid.params.id);
   if (!deleted) return res.status(404).json({ error: "Recipe not found" });
   res.status(204).end();
+}
+
+/** POST /recipes/manual { recipe }: a recipe written from scratch. 201 { recipe } */
+export async function createManualRecipeController(req, res) {
+  res.status(201).json({ recipe: await createManualRecipe(req.user.id, req.valid.body.recipe) });
+}
+
+/** PATCH /recipes/:id { recipe }: fill in or fix the user's own recipe. */
+export async function updateRecipeController(req, res) {
+  const recipe = await updateRecipe(req.user.id, req.valid.params.id, req.valid.body.recipe);
+  if (!recipe) return res.status(404).json({ error: "Recipe not found" });
+  res.json({ recipe });
 }

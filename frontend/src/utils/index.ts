@@ -8,3 +8,4 @@ export { groupBySection } from "./groupBySection";
 export { normalizeUrlInput } from "./normalizeUrlInput";
 export { recipesLabel } from "./recipesLabel";
 export { unsafeLinkReason } from "./unsafeLinkReason";
+export { formatAmount, formatNumber } from "./formatAmount";

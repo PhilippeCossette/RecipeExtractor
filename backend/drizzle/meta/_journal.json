@@ -57,6 +57,20 @@
       "when": 1796801550705,
       "tag": "0007_cart_household",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796879740068,
+      "tag": "0008_fridge_item",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796880363809,
+      "tag": "0009_seen_markers",
+      "breakpoints": true
     }
   ]
 }

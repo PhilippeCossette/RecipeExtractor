@@ -50,7 +50,7 @@ const buttonVariants = cva(
         /** Flashy sun yellow from the nav bar, ink text: for the fun, attention-grabbing action. */
         flash: [
           doodle,
-          " bg-primary text-ink shadow-doodle-lg hover:rotate-2 hover:bg-[color-mix(in_oklch,var(--color-doodle-sun),white_18%)] aria-expanded:bg-[color-mix(in_oklch,var(--color-doodle-sun),white_18%)] active:not-aria-[haspopup]:translate-y-1 active:not-aria-[haspopup]:rotate-0 active:not-aria-[haspopup]:shadow-doodle-sm",
+          "bg-doodle-sun text-ink shadow-doodle-lg hover:rotate-2 hover:bg-[color-mix(in_oklch,var(--color-doodle-sun),white_18%)] aria-expanded:bg-[color-mix(in_oklch,var(--color-doodle-sun),white_18%)] active:not-aria-[haspopup]:translate-y-1 active:not-aria-[haspopup]:rotate-0 active:not-aria-[haspopup]:shadow-doodle-sm",
         ],
         link: "h-auto px-0 text-primary underline-offset-4 hover:underline",
       },

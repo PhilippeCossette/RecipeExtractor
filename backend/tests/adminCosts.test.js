@@ -138,3 +138,49 @@ test("admins see totals by service, route, day and user, and the request list", 
 test("bad admin query -> 400", async () => {
   assert.equal((await call("boss", "/admin/costs/summary?days=0")).status, 400);
 });
+
+test("admin stats: users, requests and spend, a row for every day, and each user", async () => {
+  const { status, body } = await call("boss", "/admin/stats?days=7");
+  assert.equal(status, 200);
+  assert.equal(body.users.total, 3); // sneaky, cook, boss
+  assert.equal(body.users.admins, 1);
+  assert.equal(body.requests.total, 2);
+  assert.equal(body.requests.totalUsd, 0.028);
+  assert.equal(body.daily.length, 7);
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal(body.daily.at(-1).day, today);
+  assert.equal(body.daily.at(-1).requests, 2);
+  assert.equal(body.daily.reduce((n, d) => n + d.signups, 0), body.users.newInPeriod);
+  const cook = body.people.find((p) => p.email === "cook@example.com");
+  assert.deepEqual([cook.requests, cook.usd], [1, 0.028]);
+  assert.match(cook.createdAt, /^\d{4}-\d\d-\d\dT/);
+  assert.equal((await call("cook", "/admin/stats")).status, 403);
+});
+
+test("profile: change name, email and password", async () => {
+  await signUp("mover", "mover@example.com");
+  assert.equal((await call("mover", "/api/auth/update-user", { method: "POST", body: { name: "Mo" } })).status, 200);
+  assert.equal((await call("mover", "/api/auth/change-email", { method: "POST", body: { newEmail: "mo@example.com" } })).status, 200);
+  const me = await call("mover", "/api/auth/get-session");
+  assert.deepEqual([me.body.user.name, me.body.user.email], ["Mo", "mo@example.com"]);
+
+  // Someone else's email: answered the same way, but nothing changes
+  await call("mover", "/api/auth/change-email", { method: "POST", body: { newEmail: "cook@example.com" } });
+  assert.equal((await call("mover", "/api/auth/get-session")).body.user.email, "mo@example.com");
+
+  const wrong = await call("mover", "/api/auth/change-password", {
+    method: "POST",
+    body: { currentPassword: "not-my-password", newPassword: "another-long-one" },
+  });
+  assert.equal(wrong.status, 400);
+  const ok = await call("mover", "/api/auth/change-password", {
+    method: "POST",
+    body: { currentPassword: "a-long-password", newPassword: "another-long-one", revokeOtherSessions: true },
+  });
+  assert.equal(ok.status, 200);
+  const signIn = await call("again", "/api/auth/sign-in/email", {
+    method: "POST",
+    body: { email: "mo@example.com", password: "another-long-one" },
+  });
+  assert.equal(signIn.status, 200);
+});

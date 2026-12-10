@@ -68,3 +68,21 @@ export const recipeListMember = pgTable(
   },
   (t) => [primaryKey({ columns: [t.listId, t.userId] }), index("recipe_list_member_user_id_idx").on(t.userId)]
 );
+
+/**
+ * When someone (the owner or a member) last opened a list. Recipes other people added after it are
+ * "new" for them. No row = never opened: new since they joined (members) or since it was made (owner).
+ */
+export const recipeListSeen = pgTable(
+  "recipe_list_seen",
+  {
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => recipeList.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    seenAt: timestamp("seen_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.listId, t.userId] })]
+);

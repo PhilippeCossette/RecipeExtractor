@@ -26,6 +26,8 @@ export type CartRecipe = {
   addedAt: string;
   /** Who put it in (null if they deleted their account). */
   addedBy: string | null;
+  /** Someone else put it in since you last opened the cart. */
+  isNew: boolean;
 };
 
 /** One amount, in the parser's unit names ("tablespoon", "gram"...). No unit = a count ("2 eggs"). */
@@ -52,13 +54,19 @@ export type CartItem = {
   totals: CartAmount[];
   uses: CartUse[];
   checked: boolean;
+  /** On the household's "Always in the fridge" list: no need to buy it. */
+  inFridge: boolean;
 };
+
+/** Something on the household's "Always in the fridge" list. `key`: what removing it uses. */
+export type FridgeItem = { key: string; name: string };
 
 /** GET /cart */
 export type Cart = {
   household: Household;
   recipes: CartRecipe[];
   items: CartItem[];
+  fridge: FridgeItem[];
 };
 
 /** GET /household-invites/:token */

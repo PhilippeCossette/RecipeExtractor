@@ -52,7 +52,7 @@ export function ShareListSheet({
     <Drawer open={open} onOpenChange={setOpen}>
 
       <DrawerContent className="bg-background text-ink">
-        <div className="mx-auto flex max-h-[80vh] w-full max-w-md flex-col gap-4 overflow-y-auto px-4 pt-2 pb-6">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
           <div className="flex items-end gap-3">
             <div className="min-w-0 flex-1">
               <DrawerTitle className="font-heading text-xl leading-tight font-semibold text-ink">

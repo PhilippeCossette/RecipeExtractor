@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon } from "sketchicon";
-import { CheckListIcon, Delete02Icon } from "@sketchicon/hugeicons";
+import { Cancel01Icon, CheckListIcon, Delete02Icon } from "@sketchicon/hugeicons";
+import { MoreMenu, MoreMenuItem } from "@/components/MoreMenu";
 import { TopBar } from "@/components/TopBar";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
@@ -47,6 +48,8 @@ function RecipesPage() {
   // Select mode: null when off, otherwise the ids picked (to delete)
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // The recipe whose card "⋯" > "Delete recipe" was picked (asks first, like deleting several)
+  const [deletingOne, setDeletingOne] = useState<string | null>(null);
   const toggle = (id: string) =>
     setSelected((prev) => {
       const next = new Set(prev);
@@ -86,24 +89,11 @@ function RecipesPage() {
           recipes={all}
           shown={shown.length}
           actions={
-            <Button
-              variant={selected ? "default" : "outline"}
-              size="lg"
-              pill
-              aria-pressed={selected !== null}
-              onClick={() => setSelected(selected ? null : new Set())}
-              className="h-12 shrink-0 px-3.5 sm:px-4"
-            >
-              {selected ? (
-                "Done"
-              ) : (
-                <>
-                  <SketchIcon icon={CheckListIcon} size={22} aria-hidden />
-                  <span className="hidden sm:inline">Select</span>
-                  <span className="sr-only sm:hidden">Select recipes</span>
-                </>
-              )}
-            </Button>
+            <MoreMenu label="Recipes options">
+              <MoreMenuItem icon={CheckListIcon} onSelect={() => setSelected(selected ? null : new Set())}>
+                {selected ? "Stop selecting" : "Select recipes"}
+              </MoreMenuItem>
+            </MoreMenu>
           }
         />
       ) : null}
@@ -125,6 +115,11 @@ function RecipesPage() {
                   <AddToCartButton recipeId={recipe.id} />
                 </>
               }
+              menu={
+                <MoreMenuItem icon={Delete02Icon} destructive onSelect={() => setDeletingOne(recipe.id)}>
+                  Delete recipe
+                </MoreMenuItem>
+              }
             />
           ))}
         </div>
@@ -137,31 +132,40 @@ function RecipesPage() {
           setSelected(allShownSelected ? new Set() : new Set([...(selected ?? []), ...shown.map((r) => r.id)]))
         }
         onDelete={() => setConfirming(true)}
+        onDone={() => setSelected(null)}
       />
       <DeleteRecipesDialog
-        ids={[...(selected ?? [])]}
-        open={confirming}
-        onOpenChange={setConfirming}
-        onDeleted={() => {
+        ids={deletingOne ? [deletingOne] : [...(selected ?? [])]}
+        open={confirming || deletingOne !== null}
+        onOpenChange={(open) => {
+          if (open) return;
           setConfirming(false);
-          setSelected(null);
+          setDeletingOne(null);
+        }}
+        onDeleted={() => {
+          // A single delete (from a card's "⋯") leaves select mode as it was
+          if (!deletingOne) setSelected(null);
+          setConfirming(false);
+          setDeletingOne(null);
         }}
       />
     </div>
   );
 }
 
-/** Floating bar above the bottom nav while selecting: how many, select all, delete. */
+/** Floating bar above the bottom nav while selecting: done, how many, select all, delete. */
 function SelectionBar({
   selected,
   allShownSelected,
   onSelectAll,
   onDelete,
+  onDone,
 }: {
   selected: Set<string> | null;
   allShownSelected: boolean;
   onSelectAll: () => void;
   onDelete: () => void;
+  onDone: () => void;
 }) {
   if (typeof document === "undefined") return null;
   const count = selected?.size ?? 0;
@@ -180,8 +184,11 @@ function SelectionBar({
           <div
             role="toolbar"
             aria-label="Selected recipes"
-            className="pointer-events-auto mx-auto flex max-w-md items-center gap-2 rounded-full border-2 border-ink bg-paper py-2 pr-2 pl-5 text-ink shadow-doodle-lg"
+            className="pointer-events-auto mx-auto flex max-w-md items-center gap-2 rounded-full border-2 border-ink bg-paper p-2 text-ink shadow-doodle-lg"
           >
+            <Button variant="ghost" pill size="icon" aria-label="Stop selecting" onClick={onDone} className="size-10 shrink-0">
+              <SketchIcon icon={Cancel01Icon} size={18} aria-hidden />
+            </Button>
             <span className="min-w-0 flex-1 truncate text-sm font-bold" aria-live="polite">
               {count === 0 ? "Tap recipes to select" : `${count} selected`}
             </span>

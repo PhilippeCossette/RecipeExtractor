@@ -1,5 +1,6 @@
 import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../../db/index.js";
+import { newInListCount } from "../updates/updates.js";
 
 // Inside select fields Drizzle writes columns without their table ("id"), which is ambiguous in a subquery.
 // So the subqueries use explicit aliases and name the outer list's id in full.
@@ -10,7 +11,8 @@ const COVER_CANDIDATES = 3;
 /**
  * The user's lists and the lists shared with them, by name, each with how many recipes it has, a cover
  * image (the image of the most recently added recipe that has one, plus the next few as fallbacks),
- * the user's role ("owner", "editor" or "viewer"), the owner's name and how many people it's shared with.
+ * the user's role ("owner", "editor" or "viewer"), the owner's name, how many people it's shared with,
+ * and how many recipes are new for the user (added by someone else since they last opened it).
  */
 export async function getMyLists(userId) {
   const { recipeList, recipeListMember, user } = schema;
@@ -42,6 +44,8 @@ export async function getMyLists(userId) {
       role: sql`case when ${recipeList.ownerId} = ${userId} then 'owner' else ${recipeListMember.role} end`,
       ownerName: user.name,
       memberCount: sql`(select count(*)::int from recipe_list_member m where m.list_id = ${LIST_ID})`.mapWith(Number),
+      // Recipes other people added since the user last opened the list
+      newCount: newInListCount(LIST_ID, userId).mapWith(Number),
     })
     .from(recipeList)
     .innerJoin(user, eq(user.id, recipeList.ownerId))

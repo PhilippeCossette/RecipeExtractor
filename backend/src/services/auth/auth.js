@@ -9,6 +9,9 @@ import { getDb, schema } from "../../db/index.js";
  *   POST /api/auth/sign-in/email   { email, password }
  *   POST /api/auth/sign-out
  *   GET  /api/auth/get-session
+ *   POST /api/auth/update-user     { name }
+ *   POST /api/auth/change-email    { newEmail }
+ *   POST /api/auth/change-password { currentPassword, newPassword, revokeOtherSessions? }
  * Sessions are a cookie, so browsers must call with credentials: "include".
  */
 function createAuth(db) {
@@ -25,6 +28,10 @@ function createAuth(db) {
       minPasswordLength: 8,
     },
     user: {
+      // POST /api/auth/change-email { newEmail }. The app sends no emails, so accounts are never
+      // verified and the new address applies right away. (An address already used by another
+      // account is silently refused, so nobody can probe which emails have accounts.)
+      changeEmail: { enabled: true, updateEmailWithoutVerification: true },
       additionalFields: {
         // "user" or "admin". input: false means sign-up can't set it; only the admin:grant script does.
         role: { type: "string", required: false, defaultValue: "user", input: false },

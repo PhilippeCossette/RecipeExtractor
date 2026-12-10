@@ -28,6 +28,16 @@ export async function clearCart(): Promise<void> {
   await apiRequest<null>("/cart", { method: "DELETE" });
 }
 
+/** POST /cart/fridge: add to the household's "Always in the fridge" list. */
+export async function addFridgeItem(name: string): Promise<void> {
+  await apiRequest<null>("/cart/fridge", { method: "POST", body: { name } });
+}
+
+/** DELETE /cart/fridge/:key */
+export async function removeFridgeItem(key: string): Promise<void> {
+  await apiRequest<null>(`/cart/fridge/${encodeURIComponent(key)}`, { method: "DELETE" });
+}
+
 /** PATCH /household (owner) */
 export async function renameHousehold(name: string): Promise<Household> {
   return (await apiRequest<{ household: Household }>("/household", { method: "PATCH", body: { name } })).household;

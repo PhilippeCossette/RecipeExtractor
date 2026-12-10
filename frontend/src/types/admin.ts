@@ -37,3 +37,39 @@ export type CostLog = {
   items: CostItem[];
   userEmail: string | null;
 };
+
+/** One day of the admin charts (zeros on quiet days). */
+export type AdminDay = {
+  day: string; // YYYY-MM-DD
+  requests: number;
+  usd: number;
+  activeUsers: number;
+  signups: number;
+  recipes: number;
+};
+
+/** One user on the admin page: all-time recipes and lists, requests and spend in the period. */
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  createdAt: string;
+  recipes: number;
+  lists: number;
+  requests: number;
+  usd: number;
+  lastActive: string | null;
+};
+
+/** GET /admin/stats */
+export type AdminStats = {
+  days: number;
+  since: string;
+  users: { total: number; newInPeriod: number; admins: number; active: number };
+  requests: { total: number; paid: number; failed: number; totalUsd: number; avgMs: number };
+  recipes: { total: number; newInPeriod: number };
+  lists: { total: number };
+  daily: AdminDay[];
+  people: AdminUser[];
+};

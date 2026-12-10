@@ -161,6 +161,32 @@ test("the cart merges ingredients across recipes and says where each part goes",
   assert.deepEqual(item(after, "olive oil").totals, [{ quantity: 2, unit: "tablespoon" }]);
 });
 
+test("'Always in the fridge' flags matching shopping-list items for the household", async () => {
+  await signUp("fridgey");
+  const omelette = await saveRecipe("fridgey", "Omelette", ["3 large eggs", "1 tbsp butter", "1 tomato"]);
+  await call("fridgey", `/cart/recipes/${omelette}`, { method: "PUT" });
+
+  // Written differently from the recipe: same key, so it matches
+  assert.equal((await call("fridgey", "/cart/fridge", { method: "POST", body: { name: "Eggs" } })).status, 204);
+  assert.equal((await call("fridgey", "/cart/fridge", { method: "POST", body: { name: "eggs" } })).status, 204); // twice is fine
+  await call("fridgey", "/cart/fridge", { method: "POST", body: { name: "Butter" } });
+  assert.equal((await call("fridgey", "/cart/fridge", { method: "POST", body: { name: "  " } })).status, 400);
+
+  let cart = await cartOf("fridgey");
+  assert.deepEqual(cart.fridge, [
+    { key: "egg", name: "Eggs" },
+    { key: "butter", name: "Butter" },
+  ]);
+  assert.equal(item(cart, "egg").inFridge, true);
+  assert.equal(item(cart, "butter").inFridge, true);
+  assert.equal(item(cart, "tomato").inFridge, false);
+
+  await call("fridgey", "/cart/fridge/butter", { method: "DELETE" });
+  cart = await cartOf("fridgey");
+  assert.deepEqual(cart.fridge.map((f) => f.key), ["egg"]);
+  assert.equal(item(cart, "butter").inFridge, false);
+});
+
 test("only recipes you can open go in your cart", async () => {
   await signUp("mallory");
   const secret = await saveRecipe("alice", "Secret", ["1 secret"]);
@@ -294,4 +320,91 @@ test("delete several recipes at once: only your own, and they leave lists and th
 
   assert.equal((await call("fay", "/recipes/delete", { method: "POST", body: { ids: [] } })).status, 400);
   assert.equal((await call("fay", "/recipes/delete", { method: "POST", body: { ids: ["nope"] } })).status, 400);
+});
+
+test("what others add to your cart and shared lists is new for you until you look", async () => {
+  await signUp("hana");
+  await signUp("ivo");
+  const updatesOf = async (who) => (await call(who, "/me/updates")).body.updates;
+
+  // Cart: ivo joins hana's household
+  await cartOf("hana");
+  const { token } = (await call("hana", "/household/invite", { method: "POST" })).body.invite;
+  await call("ivo", `/household-invites/${token}/accept`, { method: "POST" });
+  const curry = await saveRecipe("hana", "Curry", ["1 onion"]);
+  await call("hana", `/cart/recipes/${curry}`, { method: "PUT" });
+
+  assert.deepEqual(await updatesOf("hana"), { cart: 0, lists: 0 }, "what you add isn't new for you");
+  assert.equal((await updatesOf("ivo")).cart, 1);
+  assert.equal((await cartOf("ivo")).recipes[0].isNew, true);
+  assert.equal((await cartOf("hana")).recipes[0].isNew, false);
+  assert.equal((await call("ivo", "/cart/seen", { method: "POST" })).status, 204);
+  assert.equal((await updatesOf("ivo")).cart, 0);
+  assert.equal((await cartOf("ivo")).recipes[0].isNew, false);
+
+  // Lists: ivo joins hana's list as an editor and adds a recipe
+  const list = (await call("hana", "/lists", { method: "POST", body: { name: "Weeknights" } })).body.list;
+  const invite = (await call("hana", `/lists/${list.id}/invite`, { method: "POST" })).body;
+  await call("ivo", `/invites/${invite.token}/accept`, { method: "POST" });
+  await call("hana", `/lists/${list.id}/members/${ids.ivo}`, { method: "PATCH", body: { role: "editor" } });
+  const stew = await saveRecipe("ivo", "Stew", ["2 carrots"]);
+  assert.equal((await call("ivo", `/lists/${list.id}/recipes/${stew}`, { method: "PUT" })).status, 201);
+
+  assert.equal((await updatesOf("ivo")).lists, 0);
+  assert.equal((await updatesOf("hana")).lists, 1);
+  const mine = (await call("hana", "/lists")).body.lists.find((l) => l.id === list.id);
+  assert.equal(mine.newCount, 1);
+  const opened = (await call("hana", `/lists/${list.id}`)).body.list;
+  assert.deepEqual(
+    opened.recipes.map((r) => [r.title, r.isNew, r.addedBy]),
+    [["Stew", true, "ivo"]],
+  );
+
+  assert.equal((await call("hana", `/lists/${list.id}/seen`, { method: "POST" })).status, 204);
+  assert.equal((await updatesOf("hana")).lists, 0);
+  assert.equal((await call("hana", `/lists/${list.id}`)).body.list.recipes[0].isNew, false);
+  // Only people in the list can mark it
+  await signUp("jo");
+  assert.equal((await call("jo", `/lists/${list.id}/seen`, { method: "POST" })).status, 404);
+});
+
+test("write a recipe yourself, then fill in or fix your own recipes", async () => {
+  await signUp("kim");
+  await signUp("lou");
+  const blank = { timesMinutes: { prep: null, cook: null, total: null }, ingredients: [], instructions: [] };
+
+  assert.equal((await call("kim", "/recipes/manual", { method: "POST", body: { recipe: { ...blank, title: " " } } })).status, 400);
+  const created = await call("kim", "/recipes/manual", {
+    method: "POST",
+    body: { recipe: { ...blank, title: "Grandma's pie", yield: "8" } },
+  });
+  assert.equal(created.status, 201);
+  const pie = created.body.recipe;
+  assert.equal(pie.title, "Grandma's pie");
+  assert.equal(pie.sourceUrl, null);
+  assert.deepEqual(pie.data.ingredients, []);
+  assert.equal(pie.data.extractionMethod, "manual");
+  // No link, so two recipes with the same name are two recipes
+  const again = await call("kim", "/recipes/manual", { method: "POST", body: { recipe: { ...blank, title: "Grandma's pie" } } });
+  assert.notEqual(again.body.recipe.id, pie.id);
+
+  // Fill in what's missing: the rest stays
+  const patched = await call("kim", `/recipes/${pie.id}`, {
+    method: "PATCH",
+    body: { recipe: { ingredients: ["2 cups flour", "1 cup butter"], timesMinutes: { prep: 20, cook: 45, total: 65 } } },
+  });
+  assert.equal(patched.status, 200);
+  assert.deepEqual(patched.body.recipe.data.ingredients, ["2 cups flour", "1 cup butter"]);
+  assert.equal(patched.body.recipe.data.yield, "8");
+  assert.equal(patched.body.recipe.data.timesMinutes.cook, 45);
+  const summary = (await call("kim", "/recipes")).body.recipes.find((r) => r.id === pie.id);
+  assert.equal(summary.ingredientsCount, 2);
+
+  // The cart reads the new ingredients
+  await call("kim", `/cart/recipes/${pie.id}`, { method: "PUT" });
+  assert.ok(item(await cartOf("kim"), "flour"));
+
+  // Only your own
+  assert.equal((await call("lou", `/recipes/${pie.id}`, { method: "PATCH", body: { recipe: { title: "Mine now" } } })).status, 404);
+  assert.equal((await call("kim", `/recipes/${pie.id}`, { method: "PATCH", body: { recipe: { title: "" } } })).status, 400);
 });

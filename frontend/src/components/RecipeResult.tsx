@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { SketchIcon, type SketchGeometry } from "sketchicon";
 import {
+  Alert02Icon,
   ArrowUpRight01Icon,
   CheckListIcon,
   Clock01Icon,
@@ -9,12 +10,14 @@ import {
   FireIcon,
   IdeaIcon,
   KitchenUtensilsIcon,
+  PlusSignIcon,
   Tick02Icon,
   UserGroupIcon,
 } from "@sketchicon/hugeicons";
 import { cn } from "cn";
 import { NoRecipeImage } from "@/components/NoRecipeImage";
 import { RecipeImage } from "@/components/RecipeImage";
+import { Tooltip } from "@/components/ui/tooltip";
 import type { RecipeResponse } from "@/types/recipe";
 import { describeMethod, formatMinutes, groupBySection } from "@/utils";
 
@@ -28,16 +31,23 @@ type Tab = "ingredients" | "steps";
  * big photo, title, stat stickers, then ingredients and steps you can tick off while you cook.
  * On phones ingredients and steps are two tabs; on wide screens they sit side by side.
  * `overlay`: shown on the photo's top-left corner (e.g. a back button).
- * `actions`: shown under the title (e.g. the save button and the lists it's in).
+ * `actions`: shown under the title (e.g. "Save to list" and "Add to cart").
+ * `below`: after the steps and tips (e.g. the lists it's in), so it can change without moving the page.
+ * `onFill`: the user can edit this recipe. Missing ingredients / steps then say "Add your own...",
+ * and missing stats get a hint, each opening the editor at that part.
  */
 export function RecipeResult({
   recipe,
   actions,
   overlay,
+  below,
+  onFill,
 }: {
   recipe: RecipeResponse;
   actions?: ReactNode;
   overlay?: ReactNode;
+  below?: ReactNode;
+  onFill?: (part: FillPart) => void;
 }) {
   const [tab, setTab] = useState<Tab>("ingredients");
 
@@ -63,19 +73,22 @@ export function RecipeResult({
   const ingredients = recipe.ingredients ?? [];
   const steps = recipe.instructions ?? [];
   const serves = recipe.yield ?? (recipe.servings ? String(recipe.servings) : null);
-  const stats = (
-    [
-      { label: "Prep", value: formatMinutes(recipe.timesMinutes?.prep), icon: KitchenUtensilsIcon, color: "bg-doodle-pink" },
-      { label: "Cook", value: formatMinutes(recipe.timesMinutes?.cook), icon: FireIcon, color: "bg-doodle-lemon" },
-      { label: "Total", value: formatMinutes(recipe.timesMinutes?.total), icon: Clock01Icon, color: "bg-doodle-sky" },
-      { label: "Serves", value: serves, icon: UserGroupIcon, color: "bg-doodle-mint" },
-    ] satisfies StatProps[]
-  ).filter((s) => s.value);
+  // Always all four, so every recipe looks the same: "?" for what the recipe doesn't say
+  const stats = [
+    { label: "Prep", value: formatMinutes(recipe.timesMinutes?.prep), icon: KitchenUtensilsIcon, color: "bg-doodle-pink" },
+    { label: "Cook", value: formatMinutes(recipe.timesMinutes?.cook), icon: FireIcon, color: "bg-doodle-lemon" },
+    { label: "Total", value: formatMinutes(recipe.timesMinutes?.total), icon: Clock01Icon, color: "bg-doodle-sky" },
+    { label: "Serves", value: serves, icon: UserGroupIcon, color: "bg-doodle-mint" },
+  ] satisfies StatProps[];
+  const missingStats = stats.some((s) => !s.value);
 
   return (
-    <article className="flex min-w-0 flex-col gap-6 break-words text-ink">
+    <article className="@container flex min-w-0 flex-col gap-6 break-words text-ink">
+      {/* Narrow: photo, then title. Wide (the recipe page on a computer): photo beside the title, actions and stats */}
+      <div className="flex flex-col gap-6 @4xl:grid @4xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @4xl:items-center @4xl:gap-8">
       <Hero recipe={recipe} overlay={overlay} />
 
+      <div className="flex min-w-0 flex-col gap-6">
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl sm:text-4xl">{recipe.title ?? "Untitled recipe"}</h1>
         {recipe.author || recipe.siteName ? (
@@ -89,13 +102,16 @@ export function RecipeResult({
         {actions ? <div className="mt-1">{actions}</div> : null}
       </header>
 
-      {stats.length ? (
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="relative">
+        <ul className="grid grid-cols-2 gap-2.5 @xl:grid-cols-4 @4xl:grid-cols-2">
           {stats.map((stat, i) => (
             <Stat key={stat.label} {...stat} index={i} />
           ))}
         </ul>
-      ) : null}
+        {missingStats && onFill ? <MissingHint onFill={() => onFill("details")} /> : null}
+      </div>
+      </div>
+      </div>
 
       {/* Phones: tabs. Wide screens: both columns, no tabs. */}
       <Tabs
@@ -114,7 +130,7 @@ export function RecipeResult({
             tab === "ingredients" ? "flex" : "hidden",
           )}
         >
-          <Ingredients items={ingredients} />
+          <Ingredients items={ingredients} onFill={onFill && (() => onFill("ingredients"))} />
         </section>
         <section
           id="panel-steps"
@@ -124,7 +140,7 @@ export function RecipeResult({
             tab === "steps" ? "flex" : "hidden",
           )}
         >
-          <Steps steps={steps} />
+          <Steps steps={steps} onFill={onFill && (() => onFill("steps"))} />
         </section>
       </div>
 
@@ -144,6 +160,8 @@ export function RecipeResult({
           </ul>
         </section>
       ) : null}
+
+      {below}
 
       <footer className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-ink/25 pt-4 text-xs font-semibold text-ink/60">
         <span className="flex-1">{describeMethod(recipe.extractionMethod, recipe.transcriptSource)}</span>
@@ -171,8 +189,8 @@ function Hero({ recipe, overlay }: { recipe: RecipeResponse; overlay?: ReactNode
         src={recipe.image}
         alt={recipe.title ?? ""}
         loading="eager"
-        className="aspect-4/3 w-full object-cover animate-in fade-in-0 zoom-in-105 duration-500 sm:aspect-video"
-        fallback={<NoRecipeImage className="aspect-4/3 bg-doodle-lemon sm:aspect-video" />}
+        className="aspect-4/3 w-full object-cover animate-in fade-in-0 zoom-in-105 duration-500 @xl:aspect-video @4xl:aspect-4/3"
+        fallback={<NoRecipeImage className="aspect-4/3 bg-doodle-lemon @xl:aspect-video @4xl:aspect-4/3" />}
       />
       {overlay ? <div className="absolute top-3 left-3">{overlay}</div> : null}
       {recipe.siteName ? (
@@ -184,9 +202,58 @@ function Hero({ recipe, overlay }: { recipe: RecipeResponse; overlay?: ReactNode
   );
 }
 
+/** The part of a recipe "Add your own..." opens the editor at. */
+export type FillPart = "details" | "ingredients" | "steps";
+
+/**
+ * The warning sticker on the stats' corner when some are "?": its tooltip says the user can fill
+ * them in, and the small link under it opens the editor at those details.
+ */
+function MissingHint({ onFill }: { onFill: () => void }) {
+  return (
+    <div className="absolute -top-3 -right-2 z-10 flex items-center gap-1">
+      <button
+        type="button"
+        onClick={onFill}
+        className="rounded-full border-2 border-ink bg-paper px-2 py-0.5 text-[11px] font-bold shadow-doodle-sm transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/40"
+      >
+        Fill in
+      </button>
+      <Tooltip content="Done the recipe? You could fill it in." side="left">
+        <button
+          type="button"
+          aria-label="Some details are missing"
+          className="grid size-8 place-items-center rounded-full border-2 border-ink bg-doodle-sun shadow-doodle-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+        >
+          <SketchIcon icon={Alert02Icon} size={16} roughness={2} aria-hidden />
+        </button>
+      </Tooltip>
+    </div>
+  );
+}
+
+/** "Add your own ingredients / steps": a dashed card where they would be, for a recipe the user can edit. */
+function AddYourOwn({ label, hint, onClick }: { label: string; hint: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-ink/40 bg-paper/50 p-4 text-left text-ink transition-colors outline-none hover:border-ink hover:bg-paper focus-visible:ring-3 focus-visible:ring-ring/40"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-paper">
+        <SketchIcon icon={PlusSignIcon} size={20} roughness={2} aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-heading text-lg leading-tight font-semibold">{label}</span>
+        <span className="block text-xs font-semibold text-ink/60">{hint}</span>
+      </span>
+    </button>
+  );
+}
+
 type StatProps = { label: string; value: string | null; icon: SketchGeometry; color: string };
 
-/** One pastel stat sticker ("Cook · 25 min"). They pop in one after the other, slightly tilted. */
+/** One pastel stat sticker ("Cook · 25 min"), "?" when the recipe doesn't say. They pop in one after the other, slightly tilted. */
 function Stat({ label, value, icon, color, index }: StatProps & { index: number }) {
   return (
     <motion.li
@@ -201,7 +268,9 @@ function Stat({ label, value, icon, color, index }: StatProps & { index: number 
       </span>
       <span className="min-w-0">
         <span className="block text-[11px] font-bold tracking-wide text-ink/70 uppercase">{label}</span>
-        <span className="block truncate font-heading text-base leading-tight font-semibold">{value}</span>
+        <span className={cn("block truncate font-heading text-base leading-tight font-semibold", !value && "text-ink/45")}>
+          {value ?? "?"}
+        </span>
       </span>
     </motion.li>
   );
@@ -308,7 +377,7 @@ function useTicked() {
 }
 
 /** Ingredients as a checklist on a white card: tap one to cross it off. */
-function Ingredients({ items }: { items: string[] }) {
+function Ingredients({ items, onFill }: { items: string[]; onFill?: () => void }) {
   const { ticked, toggle, reset } = useTicked();
   return (
     <>
@@ -335,6 +404,8 @@ function Ingredients({ items }: { items: string[] }) {
             );
           })}
         </ul>
+      ) : onFill ? (
+        <AddYourOwn label="Add your own ingredients" hint="Know what goes in? Write it down." onClick={onFill} />
       ) : (
         <p className="text-sm font-semibold text-ink/60">No ingredients found.</p>
       )}
@@ -343,12 +414,18 @@ function Ingredients({ items }: { items: string[] }) {
 }
 
 /** Steps as numbered cards, grouped by section: tap one to mark it done. */
-function Steps({ steps }: { steps: NonNullable<RecipeResponse["instructions"]> }) {
+function Steps({ steps, onFill }: { steps: NonNullable<RecipeResponse["instructions"]>; onFill?: () => void }) {
   const { ticked, toggle, reset } = useTicked();
   return (
     <>
       <PanelHeader title="Steps" icon={CookingPotIcon} done={ticked.size} total={steps.length} onReset={reset} />
-      {steps.length === 0 ? <p className="text-sm font-semibold text-ink/60">No steps found.</p> : null}
+      {steps.length === 0 ? (
+        onFill ? (
+          <AddYourOwn label="Add your own steps" hint="Made it before? Write down how." onClick={onFill} />
+        ) : (
+          <p className="text-sm font-semibold text-ink/60">No steps found.</p>
+        )
+      ) : null}
       {groupBySection(steps).map((group) => (
         <div key={group.startIndex} className="flex flex-col gap-2.5">
           {group.section ? (

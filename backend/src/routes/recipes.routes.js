@@ -1,15 +1,24 @@
 import { Router } from "express";
 import {
+  createManualRecipeController,
   deleteRecipeController,
   deleteRecipesController,
   getRecipeController,
   getRecipeImageController,
   listRecipesController,
   saveRecipeController,
+  updateRecipeController,
 } from "../controllers/recipes.controller.js";
 import { requireAuth } from "../middleware/requireAuth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { DeleteRecipesSchema, ListRecipesQuerySchema, RecipeIdSchema, SaveRecipeSchema } from "../validators/recipe.validator.js";
+import {
+  DeleteRecipesSchema,
+  ListRecipesQuerySchema,
+  ManualRecipeSchema,
+  RecipeIdSchema,
+  SaveRecipeSchema,
+  UpdateRecipeSchema,
+} from "../validators/recipe.validator.js";
 
 // Every /recipes route needs a signed-in user (each user only sees their own recipes), except the photo:
 // an <img> on another origin may not send the login cookie.
@@ -19,7 +28,9 @@ router.get("/:id/image", validate({ params: RecipeIdSchema }), getRecipeImageCon
 router.use(requireAuth);
 router.get("/", validate({ query: ListRecipesQuerySchema }), listRecipesController);
 router.post("/", validate({ body: SaveRecipeSchema }), saveRecipeController);
+router.post("/manual", validate({ body: ManualRecipeSchema }), createManualRecipeController);
 router.get("/:id", validate({ params: RecipeIdSchema }), getRecipeController);
+router.patch("/:id", validate({ params: RecipeIdSchema, body: UpdateRecipeSchema }), updateRecipeController);
 router.post("/delete", validate({ body: DeleteRecipesSchema }), deleteRecipesController);
 router.delete("/:id", validate({ params: RecipeIdSchema }), deleteRecipeController);
 
