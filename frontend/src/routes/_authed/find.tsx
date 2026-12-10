@@ -120,7 +120,7 @@ function FindRecipesPage() {
         {!query ? (
           <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-ink/30 px-4 py-8 text-center">
             <p className="font-heading text-lg font-semibold">What do you feel like cooking?</p>
-            <p className="text-sm font-semibold text-ink/60">
+            <p className="text-sm font-semibold text-ink/70">
               Type a dish or what's in your fridge, pick any filters, and we'll find recipes on the web.
             </p>
             <div className="flex flex-wrap justify-center gap-2">
@@ -151,7 +151,7 @@ function FindRecipesPage() {
           </div>
         ) : results.data ? (
           <>
-            <p className="text-sm font-semibold text-ink/60">
+            <p className="text-sm font-semibold text-ink/70">
               {results.data.length} {results.data.length === 1 ? "recipe" : "recipes"} for "{query}"
               {diets.length ? ` · ${diets.join(", ")}` : ""}
             </p>
@@ -174,7 +174,7 @@ function ResultCard({ result, onSave }: { result: WebRecipeResult; onSave: () =>
         <span className="w-fit max-w-full -rotate-1 truncate rounded-full border-2 border-ink bg-doodle-lemon px-2.5 py-0.5 text-xs font-bold">
           {result.siteName}
         </span>
-        <h3 className="text-lg leading-snug break-words">{result.title}</h3>
+        <h2 className="text-lg leading-snug text-wrap break-words">{result.title}</h2>
         {result.description ? <p className="text-sm text-ink/70">{result.description}</p> : null}
       </div>
       {time || result.matches.length ? (

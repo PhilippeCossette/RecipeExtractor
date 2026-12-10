@@ -46,7 +46,7 @@ function JoinBody() {
       </div>
     );
   }
-  if (!data) return <p className="pt-10 text-center text-sm font-semibold text-ink/60">Opening the invite...</p>;
+  if (!data) return <p className="pt-10 text-center text-sm font-semibold text-ink/70">Opening the invite...</p>;
 
   const owner = data.people[0]?.name ?? "Someone";
 
@@ -83,7 +83,7 @@ function JoinBody() {
           <Button size="xl" block disabled={accept.isPending} onClick={() => accept.mutate(token, { onSuccess: toCart })}>
             {accept.isPending ? "Joining..." : "Join household"}
           </Button>
-          <p className="text-xs font-semibold text-ink/60">
+          <p className="text-xs font-semibold text-ink/70">
             You'll share one grocery cart: what anyone adds or ticks, everyone sees.
           </p>
         </>

@@ -58,7 +58,7 @@ export function FridgeSheet({
               <DrawerTitle className="font-heading text-xl leading-tight font-semibold text-ink">
                 Always in the fridge
               </DrawerTitle>
-              <DrawerDescription className="text-xs font-semibold text-ink/60">
+              <DrawerDescription className="text-xs font-semibold text-ink/70">
                 What your household always has. It won't show as something to buy.
               </DrawerDescription>
             </div>
@@ -110,7 +110,7 @@ export function FridgeSheet({
           ) : (
             <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-ink/30 px-4 py-6 text-center">
               <SketchIcon icon={FridgeIcon} size={32} roughness={ICON_ROUGHNESS} aria-hidden />
-              <p className="text-sm font-semibold text-ink/60">Nothing yet. Add what you always keep at home.</p>
+              <p className="text-sm font-semibold text-ink/70">Nothing yet. Add what you always keep at home.</p>
             </div>
           )}
 

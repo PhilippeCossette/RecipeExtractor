@@ -202,7 +202,7 @@ export function ScanPhotoDrawer({ open, onOpenChange }: { open: boolean; onOpenC
                     </div>
                     {photos.length < MAX_PHOTOS ? (
                       <div className="flex flex-col gap-2">
-                        <span className="text-xs font-semibold text-ink/60">More of the same recipe?</span>
+                        <span className="text-xs font-semibold text-ink/70">More of the same recipe?</span>
                         {/* Two equal columns: always side by side, even on the smallest phones */}
                         <div className="grid grid-cols-2 gap-2">
                           <Button
@@ -240,7 +240,7 @@ export function ScanPhotoDrawer({ open, onOpenChange }: { open: boolean; onOpenC
                       <Spinner />
                       Looking at {photos.length === 1 ? "your photo" : `your ${photos.length} photos`}...
                     </p>
-                    <p className="text-xs font-semibold text-ink/60">This can take up to half a minute.</p>
+                    <p className="text-xs font-semibold text-ink/70">This can take up to half a minute.</p>
                     <Button variant="outline" onClick={cancelReading}>
                       Cancel
                     </Button>
@@ -289,7 +289,7 @@ function BigChoice({
     >
       <SketchIcon icon={icon} size={36} roughness={ICON_ROUGHNESS} aria-hidden />
       <span className="font-heading text-lg leading-tight font-semibold">{label}</span>
-      <span className="text-xs font-semibold text-ink/60">{hint}</span>
+      <span className="text-xs font-semibold text-ink/70">{hint}</span>
     </button>
   );
 }

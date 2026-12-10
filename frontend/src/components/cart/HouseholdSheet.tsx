@@ -41,7 +41,7 @@ export function HouseholdSheet({
           <div className="flex items-end gap-3">
             <div className="min-w-0 flex-1">
               <DrawerTitle className="font-heading text-xl leading-tight font-semibold text-ink">Household</DrawerTitle>
-              <DrawerDescription className="text-xs font-semibold text-ink/60">
+              <DrawerDescription className="text-xs font-semibold text-ink/70">
                 {peopleLabel(household.people.length)}
               </DrawerDescription>
             </div>
@@ -201,7 +201,7 @@ function InviteLink({ household, canTurnOff }: { household: Household; canTurnOf
               type="button"
               disabled={revoke.isPending}
               onClick={() => revoke.mutate()}
-              className="self-start text-xs font-bold text-ink/60 underline-offset-2 hover:text-destructive hover:underline disabled:opacity-50"
+              className="self-start text-xs font-bold text-ink/70 underline-offset-2 hover:text-destructive hover:underline disabled:opacity-50"
             >
               {revoke.isPending ? "Turning off..." : "Turn off link (people who joined stay)"}
             </button>
@@ -237,7 +237,7 @@ function PersonRow({
       <PersonAvatar person={person} />
       <span className="min-w-0 flex-1 truncate text-sm font-bold">
         {person.name}
-        {isYou ? <span className="font-semibold text-ink/50"> (you)</span> : null}
+        {isYou ? <span className="font-semibold text-ink/65"> (you)</span> : null}
       </span>
       {person.role === "owner" ? (
         <span className="rounded-full border-2 border-ink bg-doodle-lemon px-2 py-0.5 text-[11px] font-bold">Owner</span>
@@ -248,7 +248,7 @@ function PersonRow({
           aria-label={`Remove ${person.name}`}
           disabled={remove.isPending}
           onClick={() => remove.mutate(person.id)}
-          className="grid size-8 shrink-0 place-items-center rounded-full text-ink/50 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50"
+          className="grid size-8 shrink-0 place-items-center rounded-full text-ink/65 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50"
         >
           <SketchIcon icon={Cancel01Icon} size={16} roughness={2} aria-hidden />
         </button>

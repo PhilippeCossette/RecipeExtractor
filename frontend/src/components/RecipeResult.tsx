@@ -73,11 +73,14 @@ export function RecipeResult({
   const ingredients = recipe.ingredients ?? [];
   const steps = recipe.instructions ?? [];
   const serves = recipe.yield ?? (recipe.servings ? String(recipe.servings) : null);
+  // No total stated: prep + cook when we know them, rather than "?"
+  const times = recipe.timesMinutes;
+  const total = times?.total ?? (times?.prep || times?.cook ? (times.prep ?? 0) + (times.cook ?? 0) : null);
   // Always all four, so every recipe looks the same: "?" for what the recipe doesn't say
   const stats = [
     { label: "Prep", value: formatMinutes(recipe.timesMinutes?.prep), icon: KitchenUtensilsIcon, color: "bg-doodle-pink" },
     { label: "Cook", value: formatMinutes(recipe.timesMinutes?.cook), icon: FireIcon, color: "bg-doodle-lemon" },
-    { label: "Total", value: formatMinutes(recipe.timesMinutes?.total), icon: Clock01Icon, color: "bg-doodle-sky" },
+    { label: "Total", value: formatMinutes(total), icon: Clock01Icon, color: "bg-doodle-sky" },
     { label: "Serves", value: serves, icon: UserGroupIcon, color: "bg-doodle-mint" },
   ] satisfies StatProps[];
   const missingStats = stats.some((s) => !s.value);
@@ -163,7 +166,7 @@ export function RecipeResult({
 
       {below}
 
-      <footer className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-ink/25 pt-4 text-xs font-semibold text-ink/60">
+      <footer className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-ink/25 pt-4 text-xs font-semibold text-ink/70">
         <span className="flex-1">{describeMethod(recipe.extractionMethod, recipe.transcriptSource)}</span>
         {recipe.sourceUrl ? (
           <a
@@ -245,7 +248,7 @@ function AddYourOwn({ label, hint, onClick }: { label: string; hint: string; onC
       </span>
       <span className="min-w-0">
         <span className="block font-heading text-lg leading-tight font-semibold">{label}</span>
-        <span className="block text-xs font-semibold text-ink/60">{hint}</span>
+        <span className="block text-xs font-semibold text-ink/70">{hint}</span>
       </span>
     </button>
   );
@@ -315,8 +318,8 @@ function Tabs({
                 className="absolute inset-0 rounded-full border-2 border-ink bg-paper shadow-doodle-sm"
               />
             ) : null}
-            <span className={cn("relative transition-colors", active ? "text-ink" : "text-ink/60")}>
-              {label} <span className="text-ink/50">{counts[value]}</span>
+            <span className={cn("relative transition-colors", active ? "text-ink" : "text-ink/70")}>
+              {label} <span className="text-ink/65">{counts[value]}</span>
             </span>
           </button>
         );
@@ -349,7 +352,7 @@ function PanelHeader({
         <button
           type="button"
           onClick={onReset}
-          className="text-xs font-bold text-ink/60 underline-offset-2 hover:text-ink hover:underline"
+          className="text-xs font-bold text-ink/70 underline-offset-2 hover:text-ink hover:underline"
         >
           Reset
         </button>
@@ -407,7 +410,7 @@ function Ingredients({ items, onFill }: { items: string[]; onFill?: () => void }
       ) : onFill ? (
         <AddYourOwn label="Add your own ingredients" hint="Know what goes in? Write it down." onClick={onFill} />
       ) : (
-        <p className="text-sm font-semibold text-ink/60">No ingredients found.</p>
+        <p className="text-sm font-semibold text-ink/70">No ingredients found.</p>
       )}
     </>
   );
@@ -423,7 +426,7 @@ function Steps({ steps, onFill }: { steps: NonNullable<RecipeResponse["instructi
         onFill ? (
           <AddYourOwn label="Add your own steps" hint="Made it before? Write down how." onClick={onFill} />
         ) : (
-          <p className="text-sm font-semibold text-ink/60">No steps found.</p>
+          <p className="text-sm font-semibold text-ink/70">No steps found.</p>
         )
       ) : null}
       {groupBySection(steps).map((group) => (

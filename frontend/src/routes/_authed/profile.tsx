@@ -59,7 +59,7 @@ function ProfilePage() {
           <div className="min-w-0">
             <h2 className="truncate text-2xl">{user.name}</h2>
             <p className="truncate text-sm font-semibold text-ink/70">{user.email}</p>
-            <p className="text-xs text-ink/60">
+            <p className="text-xs text-ink/70">
               Member since {new Date(user.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}
               {isAdmin(session) ? " · Admin" : ""}
             </p>

@@ -109,7 +109,7 @@ export function RecipeCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-3 px-5 pt-4 pb-5">
-        <h3 className="line-clamp-2 text-xl break-words">
+        <h2 className="line-clamp-2 text-xl leading-snug text-wrap break-words">
           {/* Stretched link: its ::after covers the card, so tapping anywhere opens the recipe. */}
           <Link
             to="/recipes/$recipeId"
@@ -119,7 +119,7 @@ export function RecipeCard({
           >
             {recipe.title}
           </Link>
-        </h3>
+        </h2>
         <RecipeMeta recipe={recipe} />
       </div>
 

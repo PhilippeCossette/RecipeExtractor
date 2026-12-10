@@ -332,11 +332,11 @@ function PhotoField({
         >
           <SketchIcon icon={ImageAdd02Icon} size={32} roughness={ICON_ROUGHNESS} aria-hidden />
           <span className="font-bold">{preparing ? "Getting it ready..." : "Add a photo"}</span>
-          <span className="text-xs font-semibold text-ink/50">From your phone or computer</span>
+          <span className="text-xs font-semibold text-ink/65">From your phone or computer</span>
         </button>
       )}
       {value.kind === "remove" ? (
-        <p className="text-xs font-semibold text-ink/60">
+        <p className="text-xs font-semibold text-ink/70">
           The photo comes off when you save.{" "}
           <button type="button" className="text-primary underline" onClick={() => onChange({ kind: "keep" })}>
             Undo
@@ -370,7 +370,7 @@ function Section({
           {icon ? <SketchIcon icon={icon} size={22} roughness={ICON_ROUGHNESS} aria-hidden /> : null}
           {title}
         </h2>
-        {hint ? <p className="text-xs font-semibold text-ink/60">{hint}</p> : null}
+        {hint ? <p className="text-xs font-semibold text-ink/70">{hint}</p> : null}
       </div>
       {children}
     </section>
@@ -382,7 +382,7 @@ function Field({ label, optional, children }: { label: string; optional?: boolea
   return (
     <Label className="flex flex-col items-stretch gap-2 font-bold">
       <span>
-        {label} {optional ? <span className="font-semibold text-ink/50">(optional)</span> : null}
+        {label} {optional ? <span className="font-semibold text-ink/65">(optional)</span> : null}
       </span>
       {children}
     </Label>

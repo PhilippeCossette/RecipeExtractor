@@ -54,7 +54,7 @@ function InviteBody() {
   if (!data)
     return (
       <div className="mx-auto flex max-w-sm flex-col pt-10">
-        <p className="text-center text-sm font-semibold text-ink/60">Opening the invite...</p>
+        <p className="text-center text-sm font-semibold text-ink/70">Opening the invite...</p>
       </div>
     );
 
@@ -108,7 +108,7 @@ function InviteBody() {
           >
             {accept.isPending ? "Joining..." : "Join list"}
           </Button>
-          <p className="text-xs font-semibold text-ink/60">
+          <p className="text-xs font-semibold text-ink/70">
             You'll see its recipes. {data.owner.name} can let you add your own.
           </p>
         </>

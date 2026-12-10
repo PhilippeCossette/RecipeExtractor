@@ -84,7 +84,7 @@ export function SearchField({
           type="button"
           aria-label="Clear search"
           onClick={clear}
-          className="grid size-9 shrink-0 place-items-center rounded-full text-ink/60 outline-none transition-colors hover:bg-muted hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-ink/70 outline-none transition-colors hover:bg-muted hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40"
         >
           <SketchIcon icon={Cancel01Icon} size={16} roughness={2} aria-hidden />
         </button>

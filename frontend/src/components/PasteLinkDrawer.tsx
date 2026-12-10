@@ -263,7 +263,7 @@ function LinkForm({ onSubmit }: { onSubmit: (url: string) => void }) {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="text-xs font-semibold text-ink/60"
+                  className="text-xs font-semibold text-ink/70"
                 >
                   We'll recognise the link as you paste it
                 </motion.span>
@@ -305,7 +305,7 @@ function ProgressPanel({
             key={`${message}-${i}`}
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-2 text-ink/60"
+            className="flex items-center gap-2 text-ink/70"
           >
             <SketchIcon icon={Tick02Icon} size={16} aria-hidden />
             {message}
@@ -316,7 +316,7 @@ function ProgressPanel({
           {current ?? "Starting..."}
         </li>
       </ul>
-      <p className="text-xs font-semibold text-ink/60">
+      <p className="text-xs font-semibold text-ink/70">
         Videos can take up to 30 seconds.
       </p>
       <Button variant="outline" onClick={onCancel}>

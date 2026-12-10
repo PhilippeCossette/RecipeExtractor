@@ -131,7 +131,7 @@ export function AddStackCard({
       </Leading>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-heading text-lg leading-tight font-semibold">{title}</span>
-        {subtitle ? <span className="block truncate text-xs font-semibold text-ink/60">{subtitle}</span> : null}
+        {subtitle ? <span className="block truncate text-xs font-semibold text-ink/70">{subtitle}</span> : null}
       </span>
     </motion.button>
   );

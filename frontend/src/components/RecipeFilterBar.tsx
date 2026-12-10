@@ -96,7 +96,7 @@ export function RecipeFilterBar({
               >
                 <SketchIcon icon={icon} size={16} roughness={2} aria-hidden />
                 {label}
-                <span className="text-ink/50 tabular-nums">{counts[source]}</span>
+                <span className="text-ink/65 tabular-nums">{counts[source]}</span>
               </FilterChip>
             ))
           : null}
@@ -114,7 +114,7 @@ export function RecipeFilterBar({
         ))}
       </div>
 
-      <div className="flex min-h-6 items-center gap-2 text-sm font-semibold text-ink/60" aria-live="polite">
+      <div className="flex min-h-6 items-center gap-2 text-sm font-semibold text-ink/70" aria-live="polite">
         <span className="tabular-nums">
           {filtered ? `${shown} of ${recipesLabel(recipes.length)}` : recipesLabel(recipes.length)}
         </span>
@@ -159,7 +159,7 @@ export function NoMatches({ onClear }: { onClear: () => void }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-ink/30 px-4 py-10 text-center">
       <p className="font-heading text-lg font-semibold">No recipes match</p>
-      <p className="text-sm font-semibold text-ink/60">Try another word, or fewer filters.</p>
+      <p className="text-sm font-semibold text-ink/70">Try another word, or fewer filters.</p>
       <Button variant="outline" onClick={onClear}>
         Clear filters
       </Button>

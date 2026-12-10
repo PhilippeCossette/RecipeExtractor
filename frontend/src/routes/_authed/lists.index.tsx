@@ -181,7 +181,7 @@ function ListsPage() {
           </div>
         ) : null}
 
-        {lists.isPending ? <p className="text-sm font-semibold text-ink/60">Loading lists...</p> : null}
+        {lists.isPending ? <p className="text-sm font-semibold text-ink/70">Loading lists...</p> : null}
         {lists.isError ? <p className="text-sm font-semibold text-destructive">{lists.error.message}</p> : null}
         {/* Under the lists, and the empty state when there are none. mb: room above the bottom nav's
             "+" (it sticks up past main's padding), so this card is never under it with a long stack */}
