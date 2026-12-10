@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { saveRecipe } from "@/api/savedRecipes";
 import { streamRecipe, type RecipeStatus } from "@/api/streamRecipe";
 import type { Attempt } from "@/types/recipe";
@@ -50,6 +51,8 @@ export function useExtractRecipe() {
     },
     onSuccess: async ({ id, alreadySaved }) => {
       await queryClient.invalidateQueries({ queryKey: ["saved-recipes"] });
+      if (alreadySaved) toast.info("You'd already saved this one");
+      else toast.success("Recipe saved");
       await navigate({
         to: "/recipes/$recipeId",
         params: { recipeId: id },

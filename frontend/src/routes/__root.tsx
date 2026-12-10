@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { LoadingSheet } from "@/components/LoadingSheet";
+import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -28,6 +29,7 @@ function RootComponent() {
     <RootDocument>
       <LoadingSheet />
       <Outlet />
+      <Toaster />
     </RootDocument>
   );
 }

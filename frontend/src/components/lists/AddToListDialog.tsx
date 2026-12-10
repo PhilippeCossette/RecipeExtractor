@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { SketchIcon } from "sketchicon";
 import { BookmarkCheck02Icon, PlusSignIcon, SaveIcon, Tick02Icon } from "@sketchicon/hugeicons";
 import { cn } from "cn";
@@ -95,7 +96,7 @@ export function AddToListDialog({
   const ready = !lists.isPending && !!currentLists;
   const noLists = !lists.isPending && editable.length === 0;
 
-  const toggle = (list: { id: string; recipeCount: number }) => {
+  const toggle = (list: { id: string; name: string; recipeCount: number }) => {
     const listId = list.id;
     const next = !isIn(listId);
     buzz();
@@ -105,6 +106,9 @@ export function AddToListDialog({
     // two lists would leave the first one stuck. The hook's onSuccess refreshes the lists before this resolves.
     setInList
       .mutateAsync({ listId, recipeId, inList: next })
+      .then(() =>
+        toast.success(next ? `Saved to ${list.name}` : `Removed from ${list.name}`, { id: `list-${listId}-${recipeId}` }),
+      )
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Couldn't update the list."))
       .finally(() =>
         setPending(({ [listId]: _settled, ...rest }) => rest),
@@ -125,15 +129,21 @@ export function AddToListDialog({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerTrigger asChild>
         {showLabel ? (
-          // Full width of its spot, so "Save to list" / "Saved in 2 lists" never resizes it
-          <Button variant={savedOnServer > 0 ? "soft" : "default"} size={buttonSize} className="w-full min-w-0">
+          // Full width of its spot, so "Save to list" / "In 2 lists" never resizes it
+          <Button
+            variant={savedOnServer > 0 ? "soft" : "default"}
+            size={buttonSize}
+            className="w-full min-w-0 gap-1.5 px-2.5 sm:gap-2 sm:px-5"
+            aria-label={savedOnServer > 0 ? `Saved in ${listsLabel(savedOnServer)}` : "Save to list"}
+          >
             <SketchIcon
               icon={savedOnServer > 0 ? BookmarkCheck02Icon : SaveIcon}
               size={22}
               roughness={ICON_ROUGHNESS}
               aria-hidden
             />
-            <span className="truncate">{savedOnServer > 0 ? `Saved in ${listsLabel(savedOnServer)}` : "Save to list"}</span>
+            {/* Short enough for small phones: the bookmark-tick icon already says it's saved */}
+            <span className="truncate">{savedOnServer > 0 ? `In ${listsLabel(savedOnServer)}` : "Save to list"}</span>
           </Button>
         ) : (
           <Button variant="soft" size={buttonSize} aria-label="Save to list" className="@max-[17rem]/card:size-11">
@@ -151,7 +161,7 @@ export function AddToListDialog({
                 Save to list
               </DrawerTitle>
               {/* Plain text, no animation: the number just changes in place */}
-              <DrawerDescription className="text-xs font-semibold text-ink/60 tabular-nums">
+              <DrawerDescription className="text-xs font-semibold text-ink/70 tabular-nums">
                 {!ready ? "Loading your lists..." : savedCount > 0 ? `In ${listsLabel(savedCount)}` : "Not in any list yet"}
               </DrawerDescription>
             </div>
@@ -188,7 +198,7 @@ export function AddToListDialog({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold">{list.name}</span>
-                          <span className="block text-xs font-semibold text-ink/55 tabular-nums">
+                          <span className="block text-xs font-semibold text-ink/65 tabular-nums">
                             {recipesLabel(countOf(list))}
                             {list.role === "editor" ? ` · ${list.ownerName}'s list` : null}
                           </span>
@@ -229,7 +239,7 @@ export function AddToListDialog({
                     <div className="overflow-hidden" inert={!(creating || noLists)}>
                       <div className="px-3 pt-1 pb-3">
                         {noLists ? (
-                          <p className="mb-2 text-sm font-semibold text-ink/60">No lists yet. Make your first one:</p>
+                          <p className="mb-2 text-sm font-semibold text-ink/70">No lists yet. Make your first one:</p>
                         ) : null}
                         <ListForm
                           compact
@@ -241,6 +251,7 @@ export function AddToListDialog({
                               queryClient.invalidateQueries({ queryKey: ["lists"] }),
                               queryClient.invalidateQueries({ queryKey: ["saved-recipes"] }),
                             ]);
+                            toast.success(`Made ${list.name} and saved the recipe to it`);
                           }}
                           onDone={() => {
                             buzz();

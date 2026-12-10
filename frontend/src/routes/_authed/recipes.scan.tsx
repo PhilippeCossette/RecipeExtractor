@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { RecipeEditor } from "@/components/RecipeEditor";
@@ -63,6 +64,7 @@ function CheckScannedRecipePage() {
                 else createdId.current = (await create.mutateAsync(fields)).id;
                 const recipeId = createdId.current;
                 await savePhoto.mutateAsync({ id: recipeId, photo });
+                toast.success(photo.kind === "new" ? "Recipe and photo saved" : "Recipe saved");
                 queryClient.removeQueries({ queryKey: SCANNED_RECIPE_KEY });
                 // replace: back from the new recipe skips this form
                 await navigate({ to: "/recipes/$recipeId", params: { recipeId }, replace: true });
@@ -75,7 +77,7 @@ function CheckScannedRecipePage() {
           </>
         ) : (
           // Opened from a refresh or an old link: the scan isn't kept
-          <p className="text-sm font-semibold text-ink/60">
+          <p className="text-sm font-semibold text-ink/70">
             Nothing scanned yet. Use <span className="font-bold">+ → Scan a photo</span> to read a recipe from a photo.{" "}
             <Link to="/recipes" className="text-primary underline">
               Back to recipes

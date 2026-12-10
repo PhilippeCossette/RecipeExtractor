@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon } from "sketchicon";
 import { Cancel01Icon, CheckListIcon, Delete02Icon, PencilEdit02Icon } from "@sketchicon/hugeicons";
@@ -71,10 +72,10 @@ function RecipesPage() {
     <div className="flex flex-col gap-4">
       <TopBar title="Recipes" />
 
-      {recipes.isPending ? <p className="text-sm font-semibold text-ink/60">Loading...</p> : null}
+      {recipes.isPending ? <p className="text-sm font-semibold text-ink/70">Loading...</p> : null}
       {recipes.isError ? <p className="text-sm font-semibold text-destructive">{recipes.error.message}</p> : null}
       {recipes.data?.length === 0 ? (
-        <p className="text-sm font-semibold text-ink/60">
+        <p className="text-sm font-semibold text-ink/70">
           Nothing saved yet.{" "}
           <Link to="/home" className="text-primary underline">
             Get a recipe
@@ -254,7 +255,14 @@ function DeleteRecipesDialog({
           <Button
             variant="destructive-solid"
             disabled={del.isPending || ids.length === 0}
-            onClick={() => del.mutate(ids, { onSuccess: onDeleted })}
+            onClick={() =>
+              del.mutate(ids, {
+                onSuccess: (deleted) => {
+                  toast.success(deleted.length === 1 ? "Recipe deleted" : `${deleted.length} recipes deleted`);
+                  onDeleted();
+                },
+              })
+            }
           >
             {del.isPending ? "Deleting..." : ids.length === 1 ? "Delete recipe" : `Delete ${ids.length} recipes`}
           </Button>

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { z } from "zod";
 import { RecipeEditor } from "@/components/RecipeEditor";
 import { TopBar } from "@/components/TopBar";
@@ -48,10 +49,10 @@ function EditRecipePage() {
     <div className="flex flex-col gap-4">
       <TopBar title="Edit recipe" backTo="/recipes/$recipeId" />
       <div className="page-narrow">
-        {recipe.isPending ? <p className="text-sm font-semibold text-ink/60">Loading...</p> : null}
+        {recipe.isPending ? <p className="text-sm font-semibold text-ink/70">Loading...</p> : null}
         {recipe.isError ? <p className="text-sm font-semibold text-destructive">{recipe.error.message}</p> : null}
         {recipe.data && !recipe.data.isMine ? (
-          <p className="text-sm font-semibold text-ink/60">Only the person who saved this recipe can change it.</p>
+          <p className="text-sm font-semibold text-ink/70">Only the person who saved this recipe can change it.</p>
         ) : null}
         {recipe.data?.isMine ? (
           <RecipeEditor
@@ -62,6 +63,9 @@ function EditRecipePage() {
             onSave={async (fields, photo) => {
               await update.mutateAsync(fields);
               await savePhoto.mutateAsync({ id: recipeId, photo });
+              toast.success(
+                photo.kind === "new" ? "Changes and photo saved" : photo.kind === "remove" ? "Changes saved, photo removed" : "Changes saved",
+              );
               await back();
             }}
             onCancel={back}

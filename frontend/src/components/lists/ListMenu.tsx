@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { Delete02Icon, PencilEdit02Icon, UserGroupIcon } from "@sketchicon/hugeicons";
 import { MoreMenu, MoreMenuItem } from "@/components/MoreMenu";
@@ -157,7 +158,14 @@ function DeleteListDialog({
           <Button
             variant="destructive-solid"
             disabled={del.isPending}
-            onClick={() => del.mutate(list.id, { onSuccess: () => onOpenChange(false) })}
+            onClick={() =>
+              del.mutate(list.id, {
+                onSuccess: () => {
+                  toast.success(`Deleted ${list.name}`);
+                  onOpenChange(false);
+                },
+              })
+            }
           >
             {del.isPending ? "Deleting..." : "Delete list"}
           </Button>

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { toast } from "sonner";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { RecipeEditor } from "@/components/RecipeEditor";
 import { TopBar } from "@/components/TopBar";
@@ -29,6 +30,7 @@ function NewRecipePage() {
             else createdId.current = (await create.mutateAsync(fields)).id;
             const recipeId = createdId.current;
             await savePhoto.mutateAsync({ id: recipeId, photo });
+            toast.success(photo.kind === "new" ? "Recipe and photo saved" : "Recipe saved");
             // replace: back from the new recipe skips the empty form
             await navigate({ to: "/recipes/$recipeId", params: { recipeId }, replace: true });
           }}

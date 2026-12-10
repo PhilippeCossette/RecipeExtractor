@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Delete02Icon, PencilEdit02Icon } from "@sketchicon/hugeicons";
@@ -154,9 +155,13 @@ function DeleteRecipeDialog({
             variant="destructive-solid"
             disabled={del.isPending}
             onClick={async () => {
-              // Leave first, so the deleted recipe's page isn't refetched (it would be a 404)
+              // Leave first, so the deleted recipe's page isn't refetched (it would be a 404).
+              // This dialog is gone by then, so the outcome shows as a toast.
               await navigate({ to: "/recipes", replace: true });
-              del.mutate([recipeId]);
+              del.mutate([recipeId], {
+                onSuccess: () => toast.success("Recipe deleted"),
+                onError: (err) => toast.error(`Couldn't delete "${title}": ${err.message}`),
+              });
             }}
           >
             {del.isPending ? "Deleting..." : "Delete recipe"}

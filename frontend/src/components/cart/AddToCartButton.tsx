@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon } from "sketchicon";
 import { ShoppingCartAdd01Icon, ShoppingCartCheck01Icon } from "@sketchicon/hugeicons";
@@ -29,6 +31,8 @@ export function AddToCartButton({
   const [error, setError] = useState<string | null>(null);
   const inCart = pending ?? serverInCart;
 
+  const navigate = useNavigate();
+
   const toggle = () => {
     const next = !inCart;
     navigator.vibrate?.(8);
@@ -36,7 +40,19 @@ export function AddToCartButton({
     setPending(next);
     setInCart
       .mutateAsync({ recipeId, inCart: next })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Couldn't update the cart."))
+      .then(() =>
+        next
+          ? toast.success("Added to cart", {
+              id: `cart-${recipeId}`, // tapping again replaces it instead of stacking
+              action: { label: "View", onClick: () => navigate({ to: "/cart" }) },
+            })
+          : toast.success("Removed from cart", { id: `cart-${recipeId}` }),
+      )
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : "Couldn't update the cart.";
+        setError(message);
+        toast.error(message, { id: `cart-${recipeId}` });
+      })
       .finally(() => setPending(null));
   };
 
@@ -70,7 +86,7 @@ export function AddToCartButton({
           size={size ?? "lg"}
           aria-pressed={inCart}
           onClick={toggle}
-          className={cn("w-full", inCart && "bg-doodle-mint hover:bg-doodle-mint/80 aria-expanded:bg-doodle-mint")}
+          className={cn("w-full gap-1.5 px-2.5 sm:gap-2 sm:px-5", inCart && "bg-doodle-mint hover:bg-doodle-mint/80 aria-expanded:bg-doodle-mint")}
         >
           {icon}
           <span className="truncate">{inCart ? "In cart" : "Add to cart"}</span>

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { SketchIcon, type SketchGeometry } from "sketchicon";
@@ -293,7 +294,7 @@ function ShoppingList({ items, onOpenFridge }: { items: CartItem[]; onOpenFridge
       <section className="flex flex-col gap-3">
         <div className="flex items-end justify-between gap-3">
           <h2 className="font-heading text-xl font-semibold">Shopping list</h2>
-          <span className="text-sm font-bold text-ink/60 tabular-nums">
+          <span className="text-sm font-bold text-ink/70 tabular-nums">
             {got.length} of {toBuy.length}
           </span>
         </div>
@@ -327,7 +328,7 @@ function ShoppingList({ items, onOpenFridge }: { items: CartItem[]; onOpenFridge
 
         {got.length ? (
           <motion.section layout className="flex flex-col gap-2 pt-2">
-            <h3 className="text-sm font-bold text-ink/60">Got it</h3>
+            <h3 className="text-sm font-bold text-ink/70">Got it</h3>
             <ul className="overflow-hidden rounded-2xl border-2 border-dashed border-ink/30 bg-paper/60">
               <AnimatePresence initial={false}>
                 {got.map((item) => (
@@ -342,7 +343,7 @@ function ShoppingList({ items, onOpenFridge }: { items: CartItem[]; onOpenFridge
           <motion.section layout className="flex flex-col gap-2 pt-2">
             <div className="flex items-center gap-2">
               <SketchIcon icon={FridgeIcon} size={18} roughness={ICON_ROUGHNESS} aria-hidden />
-              <h3 className="flex-1 text-sm font-bold text-ink/60">Always in the fridge</h3>
+              <h3 className="flex-1 text-sm font-bold text-ink/70">Always in the fridge</h3>
               <Button variant="link" size="sm" onClick={onOpenFridge} className="h-auto">
                 Edit
               </Button>
@@ -418,7 +419,7 @@ function ItemRow({ item, onToggle }: { item: CartItem; onToggle: () => void }) {
               </span>
             ) : null}
           </span>
-          <span className="mt-0.5 flex flex-col text-xs font-semibold text-ink/55">
+          <span className="mt-0.5 flex flex-col text-xs font-semibold text-ink/65">
             {perRecipe.map(({ recipe, amount }) => (
               <span key={recipe} className="truncate">
                 {amount ? <span className="font-bold text-ink/75 tabular-nums">{amount}</span> : null}
@@ -459,7 +460,14 @@ function EmptyCartDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
           <Button
             variant="destructive-solid"
             disabled={clear.isPending}
-            onClick={() => clear.mutate(undefined, { onSuccess: () => onOpenChange(false) })}
+            onClick={() =>
+              clear.mutate(undefined, {
+                onSuccess: () => {
+                  toast.success("Cart cleared");
+                  onOpenChange(false);
+                },
+              })
+            }
           >
             {clear.isPending ? "Emptying..." : "Empty cart"}
           </Button>
@@ -477,7 +485,7 @@ function EmptyCart() {
       </span>
       <div>
         <h2 className="font-heading text-xl font-semibold">Your cart is empty</h2>
-        <p className="mx-auto max-w-xs text-sm font-semibold text-ink/60">
+        <p className="mx-auto max-w-xs text-sm font-semibold text-ink/70">
           Open a recipe and tap "Add to cart". Its ingredients land here, added up with the other recipes.
         </p>
       </div>
