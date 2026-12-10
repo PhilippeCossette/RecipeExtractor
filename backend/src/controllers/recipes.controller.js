@@ -6,8 +6,10 @@ import {
   getRecipe,
   getRecipeImage,
   listRecipes,
+  removeRecipeImage,
   saveRecipe,
   updateRecipe,
+  uploadRecipeImage,
 } from "../services/recipes/index.js";
 
 // requireAuth sets req.user; validate() puts the checked input in req.valid.
@@ -73,6 +75,21 @@ export async function createManualRecipeController(req, res) {
 /** PATCH /recipes/:id { recipe }: fill in or fix the user's own recipe. */
 export async function updateRecipeController(req, res) {
   const recipe = await updateRecipe(req.user.id, req.valid.params.id, req.valid.body.recipe);
+  if (!recipe) return res.status(404).json({ error: "Recipe not found" });
+  res.json({ recipe });
+}
+
+/** PUT /recipes/:id/image (the photo file as the body): set or replace the photo of the user's own recipe. */
+export async function uploadRecipeImageController(req, res) {
+  const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  const recipe = await uploadRecipeImage(req.user.id, req.valid.params.id, body);
+  if (!recipe) return res.status(404).json({ error: "Recipe not found" });
+  res.json({ recipe });
+}
+
+/** DELETE /recipes/:id/image: take the photo off the user's own recipe. */
+export async function removeRecipeImageController(req, res) {
+  const recipe = await removeRecipeImage(req.user.id, req.valid.params.id);
   if (!recipe) return res.status(404).json({ error: "Recipe not found" });
   res.json({ recipe });
 }

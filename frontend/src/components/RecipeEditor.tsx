@@ -4,17 +4,21 @@ import {
   CheckListIcon,
   Clock01Icon,
   CookingPotIcon,
+  Delete02Icon,
   FireIcon,
+  ImageAdd02Icon,
   KitchenUtensilsIcon,
   UserGroupIcon,
 } from "@sketchicon/hugeicons";
 import { cn } from "cn";
 import { EditableRows, newRow, type Row } from "@/components/EditableRows";
 import type { FillPart } from "@/components/RecipeResult";
+import { RecipeImage } from "@/components/RecipeImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { InstructionStep, RecipeFields } from "@/types/recipe";
+import type { InstructionStep, PhotoChange, RecipeFields } from "@/types/recipe";
+import { shrinkImage } from "@/utils/shrinkImage";
 
 const ICON_ROUGHNESS = 3;
 
@@ -68,19 +72,22 @@ const toMinutes = (text: string) => {
  * then ingredients and steps built one row at a time (EditableRows), steps with optional sections.
  * `focus`: the part to scroll to and type in first ("Add your own ingredients" opens it there).
  * Total time left empty is prep + cook.
+ * `initialImage`: the recipe's photo now. The photo picked (or removed) is passed to `onSave` with the fields.
  */
 export function RecipeEditor({
   initial,
+  initialImage = null,
   focus,
   submitLabel,
   onSave,
   onCancel,
 }: {
   initial?: RecipeFields;
+  initialImage?: string | null;
   focus?: FillPart;
   submitLabel: string;
   /** Throw to show the error above the buttons. */
-  onSave: (fields: RecipeFields) => Promise<unknown>;
+  onSave: (fields: RecipeFields, photo: PhotoChange) => Promise<unknown>;
   onCancel: () => void;
 }) {
   const start = initial ?? EMPTY;
@@ -92,6 +99,7 @@ export function RecipeEditor({
   const [total, setTotal] = useState(toText(start.timesMinutes.total));
   const [ingredients, setIngredients] = useState(() => start.ingredients.map((text) => newRow(text)));
   const [steps, setSteps] = useState(() => stepsToRows(start.instructions));
+  const [photo, setPhoto] = useState<PhotoChange>({ kind: "keep" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,18 +120,21 @@ export function RecipeEditor({
     setSaving(true);
     setError(null);
     try {
-      await onSave({
-        title: title.trim(),
-        description: description.trim() || null,
-        yield: serves.trim() || null,
-        timesMinutes: {
-          prep: toMinutes(prep),
-          cook: toMinutes(cook),
-          total: toMinutes(total) ?? (autoTotal > 0 ? autoTotal : null),
+      await onSave(
+        {
+          title: title.trim(),
+          description: description.trim() || null,
+          yield: serves.trim() || null,
+          timesMinutes: {
+            prep: toMinutes(prep),
+            cook: toMinutes(cook),
+            total: toMinutes(total) ?? (autoTotal > 0 ? autoTotal : null),
+          },
+          ingredients: rowTexts(ingredients),
+          instructions: rowsToSteps(steps),
         },
-        ingredients: rowTexts(ingredients),
-        instructions: rowsToSteps(steps),
-      });
+        photo,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save the recipe.");
       setSaving(false);
@@ -132,9 +143,18 @@ export function RecipeEditor({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6 text-ink">
+      <Section title="Photo">
+        <PhotoField current={initialImage} value={photo} onChange={setPhoto} disabled={saving} />
+      </Section>
+
       <Section title="About it">
         <Field label="Name">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} placeholder="Grandma's apple pie" />
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={300}
+            placeholder="Grandma's apple pie"
+          />
         </Field>
         <Field label="Description" optional>
           <TextArea
@@ -150,7 +170,13 @@ export function RecipeEditor({
       <Section title="Serves and times">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatField label="Serves" icon={UserGroupIcon} color="bg-doodle-mint">
-            <Input ref={servesRef} value={serves} onChange={(e) => setServes(e.target.value)} maxLength={100} placeholder="4" />
+            <Input
+              ref={servesRef}
+              value={serves}
+              onChange={(e) => setServes(e.target.value)}
+              maxLength={100}
+              placeholder="4"
+            />
           </StatField>
           <StatField label="Prep (min)" icon={KitchenUtensilsIcon} color="bg-doodle-pink">
             <MinutesInput value={prep} onChange={setPrep} placeholder="15" />
@@ -164,7 +190,11 @@ export function RecipeEditor({
         </div>
       </Section>
 
-      <Section title="Ingredients" icon={CheckListIcon} hint="With the amount, like 2 cups flour. Enter adds the next one.">
+      <Section
+        title="Ingredients"
+        icon={CheckListIcon}
+        hint="With the amount, like 2 cups flour. Enter adds the next one."
+      >
         <EditableRows
           rows={ingredients}
           onChange={setIngredients}
@@ -175,7 +205,11 @@ export function RecipeEditor({
         />
       </Section>
 
-      <Section title="Steps" icon={CookingPotIcon} hint="One step at a time. Sections split them up, like Dough and Filling.">
+      <Section
+        title="Steps"
+        icon={CookingPotIcon}
+        hint="One step at a time. Sections split them up, like Dough and Filling."
+      >
         <EditableRows
           rows={steps}
           onChange={setSteps}
@@ -203,6 +237,118 @@ export function RecipeEditor({
         </Button>
       </div>
     </form>
+  );
+}
+
+/**
+ * The recipe's photo: shows it (or a dashed "Add a photo" box), with Change and Remove.
+ * A picked photo is shrunk right away (see shrinkImage), so a bad file shows its error here, not on save.
+ */
+function PhotoField({
+  current,
+  value,
+  onChange,
+  disabled,
+}: {
+  current: string | null;
+  value: PhotoChange;
+  onChange: (photo: PhotoChange) => void;
+  disabled?: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // A picked photo is shown from memory until it's uploaded
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (value.kind !== "new") return setPreview(null);
+    const url = URL.createObjectURL(value.blob);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [value]);
+
+  const shown = value.kind === "new" ? preview : value.kind === "remove" ? null : current;
+  const hasPhoto = value.kind === "new" || (value.kind === "keep" && Boolean(current));
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setPreparing(true);
+    try {
+      onChange({ kind: "new", blob: await shrinkImage(file) });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't open that photo.");
+    } finally {
+      setPreparing(false);
+    }
+  };
+  const open = () => inputRef.current?.click();
+
+  return (
+    <div className="flex flex-col gap-2">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          void pick(e.target.files?.[0]);
+          e.target.value = ""; // picking the same file again still counts
+        }}
+      />
+      {hasPhoto && shown ? (
+        <div className="relative overflow-hidden rounded-2xl border-2 border-ink shadow-doodle-sm">
+          <RecipeImage
+            src={shown}
+            alt="The recipe's photo"
+            className="aspect-video w-full object-cover"
+            fallback={<div className="aspect-video w-full bg-muted" />}
+          />
+          <div className="absolute right-3 bottom-3 flex gap-2">
+            <Button type="button" variant="paper" pill onClick={open} disabled={disabled || preparing}>
+              <SketchIcon icon={ImageAdd02Icon} size={18} aria-hidden />
+              {preparing ? "Getting it ready..." : "Change photo"}
+            </Button>
+            <Button
+              type="button"
+              variant="paper"
+              size="circle"
+              aria-label="Remove photo"
+              title="Remove photo"
+              onClick={() => onChange(current ? { kind: "remove" } : { kind: "keep" })}
+              disabled={disabled || preparing}
+            >
+              <SketchIcon icon={Delete02Icon} size={18} aria-hidden />
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={open}
+          disabled={disabled || preparing}
+          className="flex aspect-[16/7] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink/40 bg-muted text-ink/70 transition-colors outline-none hover:border-ink hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-60"
+        >
+          <SketchIcon icon={ImageAdd02Icon} size={32} roughness={ICON_ROUGHNESS} aria-hidden />
+          <span className="font-bold">{preparing ? "Getting it ready..." : "Add a photo"}</span>
+          <span className="text-xs font-semibold text-ink/50">From your phone or computer</span>
+        </button>
+      )}
+      {value.kind === "remove" ? (
+        <p className="text-xs font-semibold text-ink/60">
+          The photo comes off when you save.{" "}
+          <button type="button" className="text-primary underline" onClick={() => onChange({ kind: "keep" })}>
+            Undo
+          </button>
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-sm font-semibold text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -293,7 +439,10 @@ function TextArea({
   ref,
   className,
   ...props
-}: Omit<React.ComponentProps<"textarea">, "onChange" | "value"> & { value: string; onChange: (value: string) => void }) {
+}: Omit<React.ComponentProps<"textarea">, "onChange" | "value"> & {
+  value: string;
+  onChange: (value: string) => void;
+}) {
   return (
     <textarea
       ref={ref}

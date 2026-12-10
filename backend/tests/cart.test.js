@@ -408,3 +408,44 @@ test("write a recipe yourself, then fill in or fix your own recipes", async () =
   assert.equal((await call("lou", `/recipes/${pie.id}`, { method: "PATCH", body: { recipe: { title: "Mine now" } } })).status, 404);
   assert.equal((await call("kim", `/recipes/${pie.id}`, { method: "PATCH", body: { recipe: { title: "" } } })).status, 400);
 });
+
+test("upload, replace and remove your own recipe's photo", async () => {
+  await signUp("hal");
+  await signUp("ivy");
+  const id = await saveRecipe("hal", "Pie", ["1 crust"]);
+  const put = (who, bytes) =>
+    fetch(`${base}/recipes/${id}/image`, {
+      method: "PUT",
+      headers: { origin: "http://localhost:3001", cookie: jars[who], "content-type": "image/png" },
+      body: bytes,
+    });
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32, 1)]);
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 2)]);
+
+  const first = await put("hal", png);
+  assert.equal(first.status, 200);
+  const firstPath = (await first.json()).recipe.image;
+  assert.ok(firstPath.startsWith(`/recipes/${id}/image?v=`), firstPath);
+  assert.match(firstPath, /\?v=\d+$/);
+  let img = await fetch(base + firstPath);
+  assert.equal(img.headers.get("content-type"), "image/png");
+  assert.deepEqual(Buffer.from(await img.arrayBuffer()), png);
+
+  // Replacing it gives a new address (browsers cache the old one) and the new bytes
+  await new Promise((r) => setTimeout(r, 5));
+  const secondPath = (await (await put("hal", jpeg)).json()).recipe.image;
+  assert.notEqual(secondPath, firstPath);
+  img = await fetch(base + secondPath);
+  assert.equal(img.headers.get("content-type"), "image/jpeg");
+  assert.equal((await call("hal", `/recipes/${id}`)).body.recipe.data.image, secondPath);
+
+  // Not a photo, or not your recipe
+  assert.equal((await put("hal", Buffer.from("<svg onload=alert(1)>"))).status, 400);
+  assert.equal((await put("ivy", png)).status, 404);
+  assert.equal((await call("ivy", `/recipes/${id}/image`, { method: "DELETE" })).status, 404);
+
+  const removed = await call("hal", `/recipes/${id}/image`, { method: "DELETE" });
+  assert.equal(removed.status, 200);
+  assert.equal(removed.body.recipe.image, null);
+  assert.equal((await fetch(`${base}/recipes/${id}/image`)).status, 404);
+});

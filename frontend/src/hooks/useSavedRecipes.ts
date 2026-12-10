@@ -5,9 +5,11 @@ import {
   deleteSavedRecipes,
   getSavedRecipe,
   listSavedRecipes,
+  removeRecipeImage,
   updateSavedRecipe,
+  uploadRecipeImage,
 } from "@/api/savedRecipes";
-import type { RecipeFields } from "@/types/recipe";
+import type { PhotoChange, RecipeFields } from "@/types/recipe";
 import { CART_KEY } from "@/hooks/useCart";
 import { LISTS_KEY } from "@/hooks/useLists";
 
@@ -71,5 +73,25 @@ export function useUpdateRecipe(id: string) {
         queryClient.invalidateQueries({ queryKey: LISTS_KEY }),
         queryClient.invalidateQueries({ queryKey: CART_KEY }),
       ]),
+  });
+}
+
+/** Upload or remove a recipe's photo (from the editor). Everything showing the photo refreshes. */
+export function useSaveRecipePhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, photo }: { id: string; photo: PhotoChange }) => {
+      if (photo.kind === "new") return uploadRecipeImage(id, photo.blob);
+      if (photo.kind === "remove") return removeRecipeImage(id);
+      return null;
+    },
+    onSuccess: (recipe) =>
+      recipe
+        ? Promise.all([
+            queryClient.invalidateQueries({ queryKey: SAVED_RECIPES_KEY }),
+            queryClient.invalidateQueries({ queryKey: LISTS_KEY }),
+            queryClient.invalidateQueries({ queryKey: CART_KEY }),
+          ])
+        : undefined,
   });
 }

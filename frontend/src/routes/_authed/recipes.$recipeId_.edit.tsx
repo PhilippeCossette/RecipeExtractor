@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { RecipeEditor } from "@/components/RecipeEditor";
 import { TopBar } from "@/components/TopBar";
-import { savedRecipeQuery, useSavedRecipe, useUpdateRecipe } from "@/hooks/useSavedRecipes";
+import { savedRecipeQuery, useSaveRecipePhoto, useSavedRecipe, useUpdateRecipe } from "@/hooks/useSavedRecipes";
 import type { RecipeFields, SavedRecipe } from "@/types/recipe";
 
 const SearchSchema = z.object({
@@ -40,6 +40,7 @@ function EditRecipePage() {
   const { focus } = Route.useSearch();
   const recipe = useSavedRecipe(recipeId);
   const update = useUpdateRecipe(recipeId);
+  const savePhoto = useSaveRecipePhoto();
   const navigate = Route.useNavigate();
   const back = () => navigate({ to: "/recipes/$recipeId", params: { recipeId }, replace: true });
 
@@ -55,10 +56,12 @@ function EditRecipePage() {
         {recipe.data?.isMine ? (
           <RecipeEditor
             initial={fieldsOf(recipe.data)}
+            initialImage={recipe.data.image}
             focus={focus}
             submitLabel="Save changes"
-            onSave={async (fields) => {
+            onSave={async (fields, photo) => {
               await update.mutateAsync(fields);
+              await savePhoto.mutateAsync({ id: recipeId, photo });
               await back();
             }}
             onCancel={back}

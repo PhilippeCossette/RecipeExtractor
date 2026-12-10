@@ -78,3 +78,6 @@ export type RecipeFields = {
   ingredients: string[];
   instructions: InstructionStep[];
 };
+
+/** What the recipe editor did with the photo: left it, picked a new one, or took it off. */
+export type PhotoChange = { kind: "keep" } | { kind: "new"; blob: Blob } | { kind: "remove" };

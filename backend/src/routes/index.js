@@ -41,6 +41,8 @@ router.get("/", (req, res) => {
       "POST /recipes { recipe }": "Save a recipe returned by /extract, /tiktok, /instagram, /youtube or /video (needs sign-in)",
       "GET /recipes/:id": "One saved recipe with all its data (needs sign-in)",
       "GET /recipes/:id/image": "The saved recipe's photo (our own copy, so it never expires)",
+      "PUT /recipes/:id/image": "Upload a photo for your own recipe (the image file as the body, 5 MB max)",
+      "DELETE /recipes/:id/image": "Remove your own recipe's photo",
       "DELETE /recipes/:id": "Delete a saved recipe (needs sign-in)",
       "POST /recipes/delete { ids }": "Delete several saved recipes at once (needs sign-in)",
       "GET /lists": "Your recipe lists with recipe counts (needs sign-in)",

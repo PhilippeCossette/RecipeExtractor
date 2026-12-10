@@ -1,4 +1,5 @@
 import type { RecipeFields, RecipeResponse, SavedRecipe, SavedRecipeSummary } from "@/types/recipe";
+import { API_BASE_URL } from "@/utils/apiBaseUrl";
 import { apiRequest } from "./apiRequest";
 
 /** GET /recipes: the signed-in user's saved recipes, newest first. */
@@ -39,6 +40,29 @@ export async function createManualRecipe(recipe: RecipeFields): Promise<SavedRec
 
 /** PATCH /recipes/:id: change some fields of your own recipe. */
 export async function updateSavedRecipe(id: string, recipe: Partial<RecipeFields>): Promise<SavedRecipe> {
-  return (await apiRequest<{ recipe: SavedRecipe }>(`/recipes/${encodeURIComponent(id)}`, { method: "PATCH", body: { recipe } }))
+  return (
+    await apiRequest<{ recipe: SavedRecipe }>(`/recipes/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: { recipe },
+    })
+  ).recipe;
+}
+
+/** PUT /recipes/:id/image: set or replace your own recipe's photo (the file itself as the body). */
+export async function uploadRecipeImage(id: string, photo: Blob): Promise<SavedRecipe> {
+  const res = await fetch(`${API_BASE_URL}/recipes/${encodeURIComponent(id)}/image`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": photo.type || "application/octet-stream" },
+    body: photo,
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.error || `Couldn't upload the photo (HTTP ${res.status})`);
+  return body.recipe;
+}
+
+/** DELETE /recipes/:id/image: take the photo off your own recipe. */
+export async function removeRecipeImage(id: string): Promise<SavedRecipe> {
+  return (await apiRequest<{ recipe: SavedRecipe }>(`/recipes/${encodeURIComponent(id)}/image`, { method: "DELETE" }))
     .recipe;
 }

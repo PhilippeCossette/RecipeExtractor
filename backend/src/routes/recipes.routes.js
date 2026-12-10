@@ -1,4 +1,4 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import {
   createManualRecipeController,
   deleteRecipeController,
@@ -6,8 +6,10 @@ import {
   getRecipeController,
   getRecipeImageController,
   listRecipesController,
+  removeRecipeImageController,
   saveRecipeController,
   updateRecipeController,
+  uploadRecipeImageController,
 } from "../controllers/recipes.controller.js";
 import { requireAuth } from "../middleware/requireAuth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
@@ -32,6 +34,14 @@ router.post("/manual", validate({ body: ManualRecipeSchema }), createManualRecip
 router.get("/:id", validate({ params: RecipeIdSchema }), getRecipeController);
 router.patch("/:id", validate({ params: RecipeIdSchema, body: UpdateRecipeSchema }), updateRecipeController);
 router.post("/delete", validate({ body: DeleteRecipesSchema }), deleteRecipesController);
+// A photo is sent as the raw file (any type: its bytes are checked), up to 5 MB
+router.put(
+  "/:id/image",
+  express.raw({ type: () => true, limit: "5mb" }),
+  validate({ params: RecipeIdSchema }),
+  uploadRecipeImageController,
+);
+router.delete("/:id/image", validate({ params: RecipeIdSchema }), removeRecipeImageController);
 router.delete("/:id", validate({ params: RecipeIdSchema }), deleteRecipeController);
 
 export default router;

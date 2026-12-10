@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "../../db/index.js";
 import { safeFetch } from "../../utils/safeFetch.js";
 import { config } from "../../config/index.js";
@@ -9,11 +9,32 @@ const TIMEOUT_MS = 10_000;
 /** Formats every browser shows (HEIC isn't one: Chrome, Firefox and Edge can't display it). */
 const IMAGE_TYPE_RE = /^image\/(jpeg|png|webp|gif|avif)$/;
 
-/** Where the app gets a recipe's stored photo. A path: the frontend puts its API address in front. */
-export const recipeImagePath = (recipeId) => `/recipes/${recipeId}/image`;
+/**
+ * Where the app gets a recipe's stored photo. A path: the frontend puts its API address in front.
+ * `version` (an uploaded photo's time) changes the address when the photo is replaced, since
+ * browsers keep the old one for a long time.
+ */
+export const recipeImagePath = (recipeId, version) =>
+  `/recipes/${recipeId}/image${version ? `?v=${version}` : ""}`;
 
 /** True for a path made by recipeImagePath (the photo is already ours). */
-export const isStoredImagePath = (value) => typeof value === "string" && /^\/recipes\/[0-9a-f-]{36}\/image$/.test(value);
+export const isStoredImagePath = (value) =>
+  typeof value === "string" && /^\/recipes\/[0-9a-f-]{36}\/image(\?v=\d+)?$/.test(value);
+
+/**
+ * The image type from the file's first bytes, or null when it isn't one browsers show.
+ * Uploads are checked by their content, not by the type the browser says they are.
+ */
+export function sniffImageType(buffer) {
+  const starts = (...bytes) => bytes.every((b, i) => buffer[i] === b);
+  const ascii = (from, text) => buffer.subarray(from, from + text.length).toString("latin1") === text;
+  if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (ascii(0, "GIF87a") || ascii(0, "GIF89a")) return "image/gif";
+  if (ascii(0, "RIFF") && ascii(8, "WEBP")) return "image/webp";
+  if (ascii(4, "ftypavif") || ascii(4, "ftypavis")) return "image/avif";
+  return null;
+}
 
 /** Download a photo (public hosts only, size and type checked). Throws when it isn't a usable image. */
 export async function downloadImage(url) {
@@ -75,4 +96,63 @@ export async function getRecipeImage(recipeId) {
     .where(eq(recipeImage.recipeId, recipeId))
     .limit(1);
   return image ?? null;
+}
+
+/**
+ * A photo the user uploaded for their own recipe (replaces any photo it had).
+ * Null when the recipe isn't the user's. Throws a 400-style error when the file isn't a usable image.
+ * @returns {Promise<object | null>} the updated recipe row
+ */
+export async function uploadRecipeImage(userId, recipeId, buffer) {
+  const { recipe, recipeImage } = schema;
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(recipe)
+    .where(and(eq(recipe.id, recipeId), eq(recipe.userId, userId)))
+    .limit(1);
+  if (!row) return null;
+
+  if (!buffer?.length) throw badImage("No photo was sent.");
+  if (buffer.length > MAX_IMAGE_BYTES) throw badImage("That photo is too big (5 MB max).");
+  const contentType = sniffImageType(buffer);
+  if (!contentType) throw badImage("That file isn't a photo we can show (use JPEG, PNG, WebP, GIF or AVIF).");
+
+  await db
+    .insert(recipeImage)
+    .values({ recipeId, contentType, bytes: buffer.length, data: buffer, sourceUrl: null })
+    .onConflictDoUpdate({
+      target: recipeImage.recipeId,
+      set: { contentType, bytes: buffer.length, data: buffer, sourceUrl: null, createdAt: new Date() },
+    });
+  const path = recipeImagePath(recipeId, Date.now());
+  const [updated] = await db
+    .update(recipe)
+    .set({ image: path, data: { ...row.data, image: path } })
+    .where(eq(recipe.id, recipeId))
+    .returning();
+  return updated;
+}
+
+/** Take the photo off the user's own recipe. Null when the recipe isn't the user's. */
+export async function removeRecipeImage(userId, recipeId) {
+  const { recipe, recipeImage } = schema;
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(recipe)
+    .where(and(eq(recipe.id, recipeId), eq(recipe.userId, userId)))
+    .limit(1);
+  if (!row) return null;
+  await db.delete(recipeImage).where(eq(recipeImage.recipeId, recipeId));
+  const [updated] = await db
+    .update(recipe)
+    .set({ image: null, data: { ...row.data, image: null } })
+    .where(eq(recipe.id, recipeId))
+    .returning();
+  return updated;
+}
+
+function badImage(message) {
+  return Object.assign(new Error(message), { status: 400 });
 }

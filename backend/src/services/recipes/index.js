@@ -1,5 +1,12 @@
 export { saveRecipe } from "./saveRecipe.js";
-export { getRecipeImage, storeRecipeImage, isStoredImagePath, recipeImagePath } from "./recipeImage.js";
+export {
+  getRecipeImage,
+  storeRecipeImage,
+  isStoredImagePath,
+  recipeImagePath,
+  uploadRecipeImage,
+  removeRecipeImage,
+} from "./recipeImage.js";
 export { listRecipes } from "./listRecipes.js";
 export { getRecipe } from "./getRecipe.js";
 export { deleteRecipe } from "./deleteRecipe.js";
