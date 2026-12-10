@@ -32,7 +32,8 @@ export async function createDemoController(req, res) {
   prune(now);
   const ip = req.ip ?? "unknown";
   const mine = recentByIp.get(ip) ?? [];
-  if (mine.length >= config.demo.perIpPerHour) {
+  // Without TRUST_PROXY every visitor looks like the proxy's address, so only the overall cap applies
+  if (config.trustProxy && mine.length >= config.demo.perIpPerHour) {
     return res.status(429).json({ error: "You've started a few demos already. Try again in an hour, or create an account." });
   }
   if (recent.length >= config.demo.perHour) {

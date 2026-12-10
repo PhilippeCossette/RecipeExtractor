@@ -141,11 +141,13 @@ test("demo accounts get a small AI cap", async () => {
 test("too many demos from one visitor are refused", async () => {
   resetDemoLimits();
   config.demo.perIpPerHour = 1;
+  config.trustProxy = 1; // the per-visitor cap only applies when the API knows the visitor's address
   assert.equal((await call("demo3", "/demo", { method: "POST" })).status, 201);
   const again = await call("demo4", "/demo", { method: "POST" });
   assert.equal(again.status, 429);
   assert.match(again.body.error, /started a few demos/);
   config.demo.perIpPerHour = 3;
+  config.trustProxy = 0;
 });
 
 test("old demo accounts are deleted, with their recipes", async () => {
