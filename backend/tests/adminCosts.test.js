@@ -13,6 +13,7 @@ import { setAnthropicClient } from "../src/services/ai/anthropicClient.js";
 // Real Better Auth + the real migrations on an in-memory Postgres; a fake Claude that reports token usage.
 
 config.costLog.file = null; // no logs/costs.jsonl from tests
+config.limits.allowSignedOut = true; // the "anon" requests
 config.costLog.enabled = false;
 config.auth.secret = "test-secret-test-secret-test-secret-123";
 config.ai.enabled = true;

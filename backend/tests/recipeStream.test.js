@@ -7,6 +7,7 @@ import { setInstagramProvider } from "../src/services/instagram/index.js";
 
 // POST /recipe/stream with fake Instagram + Claude: check the status lines and the final result.
 
+config.limits.allowSignedOut = true; // calls /recipe/stream without an account
 config.costLog.enabled = false;
 config.ai.enabled = true;
 Object.assign(config.scrapeCreators, { enabled: true, apiKey: "test-key" });

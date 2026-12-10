@@ -1,4 +1,5 @@
 import express from "express";
+import { config } from "./config/index.js";
 import { cors } from "./middleware/cors.middleware.js";
 import { errorHandler } from "./middleware/errorHandler.middleware.js";
 import { notFound } from "./middleware/notFound.middleware.js";
@@ -8,6 +9,7 @@ import routes from "./routes/index.js";
 /** Build the Express app. Kept separate from server.js so tests can use it without opening a port. */
 export function createApp() {
   const app = express();
+  if (config.trustProxy) app.set("trust proxy", config.trustProxy);
 
   app.use(cors);
   // Better Auth parses its own request bodies, so it goes before express.json().

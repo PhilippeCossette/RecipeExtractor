@@ -9,6 +9,7 @@ let server;
 let base;
 
 // Fake AI + transcription so upload routes can be tested without keys or cost.
+config.limits.allowSignedOut = true; // these tests call the extraction routes without an account
 config.ai.enabled = true;
 config.costLog.enabled = false; // no console lines or log file from tests
 config.transcription.enabled = true;

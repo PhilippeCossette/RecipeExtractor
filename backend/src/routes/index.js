@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { config } from "../config/index.js";
 import cartRoutes from "./cart.routes.js";
+import demoRoutes from "./demo.routes.js";
 import adminRoutes from "./admin.routes.js";
 import extractRoutes from "./extract.routes.js";
 import healthRoutes from "./health.routes.js";
@@ -35,6 +36,7 @@ router.get("/", (req, res) => {
       "POST /api/auth/sign-in/email { email, password }": "Sign in (sets the session cookie)",
       "POST /api/auth/sign-out": "Sign out",
       "GET /api/auth/get-session": "Current session, or null",
+      "POST /demo": "Try the app: a throwaway account filled with sample recipes, signed in by cookie, deleted after a day",
       "GET /me": "The signed-in user (needs sign-in)",
       "GET /me/updates": "How many recipes others added to your cart and lists since you last opened them (needs sign-in)",
       "GET /recipes?limit=&offset=": "Your saved recipes, newest first (needs sign-in)",
@@ -95,6 +97,7 @@ router.use("/youtube", youtubeRoutes);
 router.use("/video", videoRoutes);
 router.use("/ingredients", ingredientsRoutes);
 router.use("/health", healthRoutes);
+router.use("/demo", demoRoutes);
 router.use("/me", meRoutes);
 router.use("/recipes", recipesRoutes);
 router.use("/invites", invitesRoutes);

@@ -9,6 +9,8 @@ export const config = {
   corsOrigin: env.CORS_ORIGIN || "*",
   /** Your frontends. They may send the login cookie (CORS with credentials) and are trusted by Better Auth. */
   appOrigins: list(env.APP_ORIGINS || "http://localhost:3001"),
+  // Proxies in front of the API (Vercel's rewrite, then Render's), so req.ip is the visitor. 0 = none.
+  trustProxy: Number(env.TRUST_PROXY) || 0,
   fetchTimeoutMs: Number(env.FETCH_TIMEOUT_MS) || 20_000,
   maxPageBytes: 8 * 1024 * 1024, // refuse pages bigger than 8 MB
   maxIngredientLines: 200, // per /ingredients/parse request
@@ -64,6 +66,29 @@ export const config = {
   auth: {
     secret: checkedEnv.BETTER_AUTH_SECRET ?? null,
     baseUrl: checkedEnv.BETTER_AUTH_URL, // where this API runs; the auth routes live under /api/auth
+  },
+
+  /**
+   * Caps on what one person can spend. Only requests that actually paid for AI or the social API
+   * count (a website's built-in recipe data is free), over the last 24 hours. Admins have no cap.
+   */
+  limits: {
+    aiPerDay: Number(env.AI_DAILY_LIMIT) || 30,
+    aiConcurrent: Number(env.AI_CONCURRENT_LIMIT) || 2, // recipe reads one person can run at once
+    // Off: the AI routes need sign-in. On for local scripts and tests that call them without an account.
+    allowSignedOut: env.AI_ALLOW_SIGNED_OUT === "true",
+  },
+
+  /** "Try the demo": a throwaway account per visitor, filled with sample recipes, deleted after `ttlHours`. */
+  demo: {
+    enabled: env.DEMO !== "off",
+    aiPerDay: Number(env.DEMO_AI_DAILY_LIMIT) || 3, // per demo account
+    aiPerDayTotal: Number(env.DEMO_AI_DAILY_TOTAL) || 40, // all demo accounts together
+    perHour: Number(env.DEMO_PER_HOUR) || 20, // new demo accounts per hour, all visitors together
+    perIpPerHour: Number(env.DEMO_PER_IP_PER_HOUR) || 3,
+    ttlHours: Number(env.DEMO_TTL_HOURS) || 24,
+    // Your own account whose recipes, photos and lists each demo starts with. Unset: built-in samples.
+    templateEmail: env.DEMO_TEMPLATE_EMAIL?.trim().toLowerCase() || null,
   },
 
   /** What each request cost (prices in config/pricing.js): a console line, plus one JSON line per request in `file`. */

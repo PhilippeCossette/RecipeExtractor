@@ -105,6 +105,7 @@ test("safeFetch follows public redirects and reports the final URL", async () =>
 let server;
 let base;
 before(async () => {
+  config.limits.allowSignedOut = true;
   config.costLog.enabled = false;
   server = createApp().listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
