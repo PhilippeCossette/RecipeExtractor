@@ -17,8 +17,24 @@ async function readBlockedPage(url, ourReason) {
   if (!config.ai.enabled) return notFound(url, ourReason);
   reportProgress("ai-read-page");
   const result = await extractRecipeWithWebFetch(url);
-  return result.found ? result : notFound(url, `${ourReason}. ${result.reason}`);
+  return result.found ? result : notFound(url, `${ourReason} ${result.reason}`);
 }
+
+/** Why a page couldn't be downloaded, in plain words for the app. */
+function fetchFailureReason(err) {
+  if (err.name === "TimeoutError") return "The site took too long to answer. Try again in a moment.";
+  if (err.httpStatus === 404 || err.httpStatus === 410) return "That page doesn't exist. Check the link, it may be old or mistyped.";
+  if (err.httpStatus >= 500) return `The site is having trouble right now (error ${err.httpStatus}). Try again later.`;
+  if (err.httpStatus) return `The site refused to show the page (error ${err.httpStatus}).`;
+  if (/too large/i.test(err.message)) return "That page is too big to read.";
+  if (/couldn't find the site/i.test(err.message)) return "Couldn't find that site. Check the link for typos.";
+  if (/not allowed/i.test(err.message)) return "That link isn't allowed.";
+  return "Couldn't open that page. Check the link and try again.";
+}
+
+/** No recipe found on a page that did load. */
+const NO_RECIPE_REASON =
+  "We couldn't find a recipe on that page. Make sure the link goes to one recipe, not a list of recipes or a home page.";
 
 const notFound = (sourceUrl, reason) => ({ found: false, sourceUrl, reason });
 
@@ -31,7 +47,7 @@ export async function extractRecipe(url, options = {}) {
     parsed = new URL(withProtocol);
     assertPublicUrl(parsed);
   } catch (err) {
-    return notFound(withProtocol, `Invalid URL: ${err.message}`);
+    return notFound(withProtocol, `That doesn't look like a valid link (${err.message.toLowerCase()}).`);
   }
 
   try {
@@ -40,14 +56,13 @@ export async function extractRecipe(url, options = {}) {
     reportProgress("read-page");
     const result = extractRecipeFromHtml(html, finalUrl);
     if (!result.found && CHALLENGE_PAGE_RE.test(html.slice(0, 20_000))) {
-      return readBlockedPage(parsed.href, "The site showed a bot check instead of the page");
+      return readBlockedPage(parsed.href, "This site blocks apps from reading its pages.");
     }
-    return result;
+    return result.found ? result : notFound(finalUrl, NO_RECIPE_REASON);
   } catch (err) {
-    const message = err.name === "TimeoutError" ? "Timed out fetching page" : err.message;
     if (BLOCKED_STATUSES.has(err.httpStatus)) {
-      return readBlockedPage(parsed.href, `The site blocked our download (${message})`);
+      return readBlockedPage(parsed.href, `This site blocks apps from reading its pages (error ${err.httpStatus}).`);
     }
-    return notFound(withProtocol, `Could not fetch page: ${message}`);
+    return notFound(withProtocol, fetchFailureReason(err));
   }
 }

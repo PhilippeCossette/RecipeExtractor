@@ -18,6 +18,10 @@ export function describeMethod(method?: string, transcriptSource?: string | null
       return "AI read the caption";
     case "manual":
       return "Written by hand";
+    case "photo":
+      return "AI read your photos";
+    case "ai-web-fetch":
+      return "AI read the recipe page";
     case "ai-transcript":
       return (transcriptSource && TRANSCRIPT_LABELS[transcriptSource]) || "AI listened to the video";
     default:

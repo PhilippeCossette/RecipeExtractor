@@ -100,7 +100,7 @@ export async function extractRecipeWithWebFetch(url) {
         if (!parsed.success) return fail("The AI returned an unreadable answer.");
         const { imageUrl, ...recipe } = parsed.data;
         if (!recipe.isRecipe || recipe.ingredients.length === 0) {
-          return fail("The site blocked our download, and the AI couldn't find a recipe on the page either.");
+          return fail("We also asked the AI to read it, but it couldn't find a recipe on the page.");
         }
         return toRecipeResponse(recipe, {
           extractionMethod: "ai-web-fetch",
@@ -110,17 +110,17 @@ export async function extractRecipeWithWebFetch(url) {
           author: null,
         });
       }
-      if (response.stop_reason === "refusal") return fail("The AI declined to read this page.");
+      if (response.stop_reason === "refusal") return fail("The AI wasn't able to read this page.");
       // The server paused a long tool loop: send its turn back and it carries on where it stopped
       if (response.stop_reason === "pause_turn") {
         messages.push({ role: "assistant", content: response.content });
         continue;
       }
-      return fail("The AI couldn't read the page.");
+      return fail("The AI couldn't read the page either.");
     }
-    return fail("Reading the page took too long.");
+    return fail("The AI took too long reading the page.");
   } catch (err) {
     console.error("Web fetch extraction failed:", err);
-    return fail(`Reading the page with the AI failed: ${describeApiError(err)}.`);
+    return fail(`The AI couldn't read it either (${describeApiError(err)}).`);
   }
 }

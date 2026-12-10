@@ -1,5 +1,5 @@
 import type { RecipeResponse } from "@/types/recipe";
-import { API_BASE_URL } from "@/utils";
+import { apiFetch } from "./apiFetch";
 
 export type RecipeStatus = { step: string; message: string };
 
@@ -22,18 +22,15 @@ export async function streamRecipe(
   url: string,
   { onStatus, signal }: { onStatus: (status: RecipeStatus) => void; signal?: AbortSignal }
 ): Promise<StreamOutcome> {
-  const res = await fetch(`${API_BASE_URL}/recipe/stream`, {
+  // apiFetch sends the session (the API uses it to find already saved recipes and to log costs)
+  // and turns failures into messages to show
+  const res = await apiFetch("/recipe/stream", {
     method: "POST",
-    credentials: "include", // the API uses the session to find already saved recipes and to log costs
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url }),
     signal,
   });
-
-  if (!res.ok || !res.body) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.issues?.[0]?.message ?? body?.error ?? `The recipe API returned HTTP ${res.status}`);
-  }
+  if (!res.body) throw new Error("The server's answer was empty. Try again.");
 
   // Newline-delimited JSON: read chunks, split on "\n", keep the unfinished last line for the next chunk.
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -52,6 +49,6 @@ export async function streamRecipe(
       else if (event.type === "existing") return { kind: "existing", ...event.recipe };
       else if (event.type === "error") throw new Error(event.message);
     }
-    if (done) throw new Error("The connection to the recipe API closed early. Try again.");
+    if (done) throw new Error("The connection dropped before the recipe arrived. Try again.");
   }
 }

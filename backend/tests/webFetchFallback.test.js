@@ -81,18 +81,18 @@ test("Claude can't find it either: the error still says the site blocked us", as
   fakeClaude({ isRecipe: false });
   const result = await extractRecipe(URL_);
   assert.equal(result.found, false);
-  assert.match(result.reason, /blocked our download \(HTTP 403/);
+  assert.match(result.reason, /blocks apps from reading its pages \(error 403\)\. We also asked the AI/);
 });
 
 test("other failures (404) and AI off: no fallback", async () => {
   siteAnswers(404);
   const requests = fakeClaude();
-  assert.match((await extractRecipe(URL_)).reason, /Could not fetch page: HTTP 404/);
+  assert.match((await extractRecipe(URL_)).reason, /That page doesn't exist/);
   assert.equal(requests.length, 0);
 
   siteAnswers(403);
   config.ai.enabled = false;
   const off = await extractRecipe(URL_);
   assert.equal(off.found, false);
-  assert.match(off.reason, /blocked our download/);
+  assert.match(off.reason, /blocks apps from reading its pages/);
 });

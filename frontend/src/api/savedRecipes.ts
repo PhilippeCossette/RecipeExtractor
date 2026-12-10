@@ -1,5 +1,5 @@
 import type { RecipeFields, RecipeResponse, SavedRecipe, SavedRecipeSummary } from "@/types/recipe";
-import { API_BASE_URL } from "@/utils/apiBaseUrl";
+import { apiFetch } from "./apiFetch";
 import { apiRequest } from "./apiRequest";
 
 /** GET /recipes: the signed-in user's saved recipes, newest first. */
@@ -50,15 +50,12 @@ export async function updateSavedRecipe(id: string, recipe: Partial<RecipeFields
 
 /** PUT /recipes/:id/image: set or replace your own recipe's photo (the file itself as the body). */
 export async function uploadRecipeImage(id: string, photo: Blob): Promise<SavedRecipe> {
-  const res = await fetch(`${API_BASE_URL}/recipes/${encodeURIComponent(id)}/image`, {
+  const res = await apiFetch(`/recipes/${encodeURIComponent(id)}/image`, {
     method: "PUT",
-    credentials: "include",
     headers: { "Content-Type": photo.type || "application/octet-stream" },
     body: photo,
   });
-  const body = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(body?.error || `Couldn't upload the photo (HTTP ${res.status})`);
-  return body.recipe;
+  return (await res.json()).recipe;
 }
 
 /** DELETE /recipes/:id/image: take the photo off your own recipe. */
@@ -74,13 +71,6 @@ export async function removeRecipeImage(id: string): Promise<SavedRecipe> {
 export async function scanRecipe(photos: Blob[], signal?: AbortSignal): Promise<RecipeResponse> {
   const form = new FormData();
   photos.forEach((photo, i) => form.append("photos", photo, `page-${i + 1}.jpg`));
-  const res = await fetch(`${API_BASE_URL}/recipes/scan`, {
-    method: "POST",
-    credentials: "include",
-    body: form,
-    signal,
-  });
-  const body = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(body?.error || `Couldn't read the photos (HTTP ${res.status})`);
-  return body.recipe;
+  const res = await apiFetch("/recipes/scan", { method: "POST", body: form, signal });
+  return (await res.json()).recipe;
 }
