@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { SketchIcon, type SketchGeometry } from "sketchicon";
 import {
@@ -68,6 +68,8 @@ export function PasteLinkDrawer({
   onOpenChange: (open: boolean) => void;
 }) {
   const extract = useExtractRecipe();
+  const contentRef = useRef<HTMLDivElement>(null);
+  const panel = extract.error ? "error" : extract.isPending || extract.isSuccess ? "progress" : "form";
 
   const close = () => {
     if (extract.isPending) extract.cancel();
@@ -87,11 +89,17 @@ export function PasteLinkDrawer({
     <Drawer
       open={open}
       onOpenChange={(next) => (next ? onOpenChange(true) : close())}
+      // Focus the link box once the sheet has finished sliding up: focusing while it moves makes
+      // the phone keyboard pop up mid-animation, which makes the sheet jump
+      onAnimationEnd={(isOpen) => {
+        if (isOpen) contentRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+      }}
     >
       <DrawerContent className={`${CARD_COLOR} text-ink`}>
-        <motion.div
-          layout
-          className="mx-auto flex w-full max-w-md flex-col justify-center h-120 gap-4 overflow-y-auto px-4 pt-3 pb-8"
+        {/* Scrolls when it's taller than the sheet (long error, many steps), starting from the top */}
+        <div
+          ref={contentRef}
+          className="mx-auto flex min-h-0 w-full max-w-md flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-8"
         >
           {/* Header: same row as the list cards */}
           <div className="flex items-center gap-3">
@@ -113,17 +121,30 @@ export function PasteLinkDrawer({
             </div>
           </div>
 
-          {extract.error ? (
-            <ErrorPanel error={extract.error} onRetry={extract.reset} />
-          ) : extract.isPending || extract.isSuccess ? (
-            <ProgressPanel
-              statuses={extract.statuses.map((s) => s.message)}
-              onCancel={extract.cancel}
-            />
-          ) : (
-            <LinkForm onSubmit={(url) => extract.start(url)} />
-          )}
-        </motion.div>
+          {/* The panels fade into each other; min-h keeps the sheet from jumping between them */}
+          <div className="grid min-h-72">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={panel}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
+              >
+                {extract.error ? (
+                  <ErrorPanel error={extract.error} onRetry={extract.reset} />
+                ) : panel === "progress" ? (
+                  <ProgressPanel
+                    statuses={extract.statuses.map((s) => s.message)}
+                    onCancel={extract.cancel}
+                  />
+                ) : (
+                  <LinkForm onSubmit={(url) => extract.start(url)} />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
       </DrawerContent>
     </Drawer>
   );
@@ -168,7 +189,6 @@ function LinkForm({ onSubmit }: { onSubmit: (url: string) => void }) {
               inputMode="url"
               autoComplete="off"
               spellCheck={false}
-              autoFocus
               placeholder="Paste a link here"
               className="flex flex-1 flex-col gap-1"
             />
