@@ -8,7 +8,8 @@ export async function fetchHtml(url, { timeoutMs = config.fetchTimeoutMs } = {})
     headers: config.requestHeaders,
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+  // httpStatus (not status: that one becomes the API's own reply code) lets callers spot bot blocking
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} ${res.statusText}`), { httpStatus: res.status });
 
   if (Number(res.headers.get("content-length")) > config.maxPageBytes) throw new Error("Page is too large");
   const buffer = await res.arrayBuffer();

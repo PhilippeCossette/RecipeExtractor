@@ -4,6 +4,7 @@ export const STEPS = {
   "already-saved": "You already saved this recipe",
   "fetch-page": "Downloading the recipe page",
   "read-page": "Looking for the recipe on the page",
+  "ai-read-page": "The site blocked our download, so the AI is reading the page instead",
   "fetch-tiktok": "Getting the video from TikTok",
   "fetch-instagram": "Getting the post from Instagram",
   "fetch-youtube": "Getting the video from YouTube",
