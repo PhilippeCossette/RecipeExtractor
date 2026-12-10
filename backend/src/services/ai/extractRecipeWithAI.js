@@ -8,7 +8,7 @@ import { AiRecipeSchema } from "./recipeSchema.js";
 
 export const fail = (reason) => ({ found: false, reason });
 
-function describeApiError(err) {
+export function describeApiError(err) {
   if (err instanceof Anthropic.AuthenticationError) return "the Anthropic API key is invalid";
   if (err instanceof Anthropic.RateLimitError) return "rate limited by the Anthropic API, try again shortly";
   if (err instanceof Anthropic.BadRequestError) return `bad request (${err.message})`;

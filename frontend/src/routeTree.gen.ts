@@ -14,6 +14,7 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthedAdminRouteImport } from './routes/_authed/admin'
 import { Route as AuthedCartRouteImport } from './routes/_authed/cart'
+import { Route as AuthedFindRouteImport } from './routes/_authed/find'
 import { Route as AuthedHomeRouteImport } from './routes/_authed/home'
 import { Route as AuthedProfileRouteImport } from './routes/_authed/profile'
 import { Route as AuthedInviteTokenRouteImport } from './routes/_authed/invite.$token'
@@ -48,6 +49,11 @@ const AuthedAdminRoute = AuthedAdminRouteImport.update({
 const AuthedCartRoute = AuthedCartRouteImport.update({
   id: '/cart',
   path: '/cart',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedFindRoute = AuthedFindRouteImport.update({
+  id: '/find',
+  path: '/find',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedHomeRoute = AuthedHomeRouteImport.update({
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/admin': typeof AuthedAdminRoute
   '/cart': typeof AuthedCartRoute
+  '/find': typeof AuthedFindRoute
   '/home': typeof AuthedHomeRoute
   '/profile': typeof AuthedProfileRoute
   '/invite/$token': typeof AuthedInviteTokenRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/admin': typeof AuthedAdminRoute
   '/cart': typeof AuthedCartRoute
+  '/find': typeof AuthedFindRoute
   '/home': typeof AuthedHomeRoute
   '/profile': typeof AuthedProfileRoute
   '/invite/$token': typeof AuthedInviteTokenRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authed/admin': typeof AuthedAdminRoute
   '/_authed/cart': typeof AuthedCartRoute
+  '/_authed/find': typeof AuthedFindRoute
   '/_authed/home': typeof AuthedHomeRoute
   '/_authed/profile': typeof AuthedProfileRoute
   '/_authed/invite/$token': typeof AuthedInviteTokenRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/admin'
     | '/cart'
+    | '/find'
     | '/home'
     | '/profile'
     | '/invite/$token'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/admin'
     | '/cart'
+    | '/find'
     | '/home'
     | '/profile'
     | '/invite/$token'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authed/admin'
     | '/_authed/cart'
+    | '/_authed/find'
     | '/_authed/home'
     | '/_authed/profile'
     | '/_authed/invite/$token'
@@ -256,6 +268,13 @@ declare module '@tanstack/react-router' {
       path: '/cart'
       fullPath: '/cart'
       preLoaderRoute: typeof AuthedCartRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/find': {
+      id: '/_authed/find'
+      path: '/find'
+      fullPath: '/find'
+      preLoaderRoute: typeof AuthedFindRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/home': {
@@ -341,6 +360,7 @@ declare module '@tanstack/react-router' {
 interface AuthedRouteChildren {
   AuthedAdminRoute: typeof AuthedAdminRoute
   AuthedCartRoute: typeof AuthedCartRoute
+  AuthedFindRoute: typeof AuthedFindRoute
   AuthedHomeRoute: typeof AuthedHomeRoute
   AuthedProfileRoute: typeof AuthedProfileRoute
   AuthedInviteTokenRoute: typeof AuthedInviteTokenRoute
@@ -357,6 +377,7 @@ interface AuthedRouteChildren {
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAdminRoute: AuthedAdminRoute,
   AuthedCartRoute: AuthedCartRoute,
+  AuthedFindRoute: AuthedFindRoute,
   AuthedHomeRoute: AuthedHomeRoute,
   AuthedProfileRoute: AuthedProfileRoute,
   AuthedInviteTokenRoute: AuthedInviteTokenRoute,

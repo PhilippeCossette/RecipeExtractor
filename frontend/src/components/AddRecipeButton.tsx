@@ -18,8 +18,8 @@ const MENU_ITEMS: {
   color: string;
   /** Not built yet: shows a "soon" tag. */
   soon?: boolean;
-  /** What tapping it opens: the paste-link sheet, the "New recipe" page, or the scan-a-photo sheet. */
-  opens?: "paste-link" | "write" | "scan";
+  /** What tapping it opens: the paste-link sheet, the "New recipe" page, the scan-a-photo sheet, or "Find recipes". */
+  opens?: "paste-link" | "write" | "scan" | "find";
 }[] = [
   {
     label: "Write it myself",
@@ -37,7 +37,7 @@ const MENU_ITEMS: {
     label: "Search recipes",
     icon: Search01Icon,
     color: "bg-doodle-lemon",
-    soon: true,
+    opens: "find",
   },
   { label: "Paste a link", icon: Link04Icon, color: "bg-doodle-lilac", opens: "paste-link" },
 ];
@@ -81,11 +81,12 @@ export function AddRecipeButton({
   const [scanOpen, setScanOpen] = useState(false);
   const navigate = useNavigate();
 
-  const choose = (opens: "paste-link" | "write" | "scan" | undefined) => {
+  const choose = (opens: "paste-link" | "write" | "scan" | "find" | undefined) => {
     if (!opens) return;
     onOpenChange(false);
     if (opens === "paste-link") setPasteLinkOpen(true);
     else if (opens === "scan") setScanOpen(true);
+    else if (opens === "find") navigate({ to: "/find" });
     else navigate({ to: "/recipes/new" });
   };
 

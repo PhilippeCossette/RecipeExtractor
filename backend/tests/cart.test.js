@@ -513,3 +513,63 @@ test("scan a recipe from photos: images go to Claude in order, nothing is saved"
     config.ai.enabled = false;
   }
 });
+
+test("search recipes on the web: resumes a paused search, cleans links, caches, validates", async () => {
+  if (!jars.hal) await signUp("hal");
+  const requests = [];
+  let results = [
+    { title: "GF Pancakes", url: "https://site.com/gf-pancakes", siteName: "Site", description: "Fluffy.", totalMinutes: 20, matches: ["Gluten Free"] },
+    { title: "Same again", url: "https://site.com/gf-pancakes/", siteName: "Site", description: "Dup.", totalMinutes: null, matches: [] },
+    { title: "Bad link", url: "javascript:alert(1)", siteName: "x", description: "x", totalMinutes: null, matches: [] },
+    { title: "Oat pancakes", url: "https://other.org/oat", siteName: "", description: "Oaty.", totalMinutes: 0, matches: [] },
+  ];
+  setAnthropicClient({
+    beta: {
+      messages: {
+        create: async (params) => {
+          requests.push(structuredClone(params));
+          const usage = { input_tokens: 100, output_tokens: 50, server_tool_use: { web_search_requests: 1 } };
+          // First call pauses mid-search, the resumed one answers with the tool
+          if (requests.length === 1) {
+            return { stop_reason: "pause_turn", model: "claude-opus-5-5", usage, content: [{ type: "server_tool_use", id: "s1", name: "web_search", input: {} }] };
+          }
+          return {
+            stop_reason: "tool_use",
+            model: "claude-opus-5-5",
+            usage,
+            content: [{ type: "tool_use", id: "t1", name: "show_results", input: { results } }],
+          };
+        },
+      },
+    },
+  });
+  config.ai.enabled = true;
+  const search = (body) => call("hal", "/recipes/web-search", { method: "POST", body });
+  try {
+    const res = await search({ query: "pancakes", diets: ["gluten free"] });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.results.map((r) => r.title), ["GF Pancakes", "Oat pancakes"]);
+    assert.equal(res.body.results[0].matches[0], "gluten free");
+    assert.equal(res.body.results[1].siteName, "other.org", "a missing site name comes from the link");
+    assert.equal(res.body.results[1].totalMinutes, null);
+    assert.equal(requests.length, 2);
+    assert.deepEqual(requests[1].messages.map((m) => m.role), ["user", "assistant"], "the paused turn is sent back");
+    assert.match(requests[0].messages[0].content, /<keywords>pancakes<\/keywords>\s*<filters>gluten free<\/filters>/);
+    assert.ok(requests[0].tools.some((t) => t.type === "web_search_20260209"));
+    assert.ok(requests[0].tools.some((t) => t.name === "show_results" && t.strict));
+
+    // Same search again (any case, any filter order): from the cache, no new AI call
+    const again = await search({ query: " Pancakes ", diets: ["gluten free"] });
+    assert.equal(again.body.cached, true);
+    assert.equal(requests.length, 2);
+
+    results = [];
+    assert.equal((await search({ query: "nothing matches", diets: [] })).status, 422);
+    assert.equal((await search({ query: "x", diets: [] })).status, 400, "too short");
+    assert.equal((await search({ query: "soup", diets: ["keto-ish"] })).status, 400, "unknown filter");
+    assert.equal((await call("nobody", "/recipes/web-search", { method: "POST", body: { query: "soup" } })).status, 401);
+  } finally {
+    setAnthropicClient(null);
+    config.ai.enabled = false;
+  }
+});

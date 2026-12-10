@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RECIPE_SEARCH_DIETS } from "../services/ai/searchRecipesOnWeb.js";
 
 const text = (max) => z.string().trim().max(max);
 const optionalText = (max) => text(max).nullish();
@@ -58,3 +59,9 @@ export const ManualRecipeSchema = z.object({ recipe: RecipeFieldsSchema });
 
 /** PATCH /recipes/:id { recipe }: only the fields to change. */
 export const UpdateRecipeSchema = z.object({ recipe: RecipeFieldsSchema.partial() });
+
+/** POST /recipes/web-search { query, diets }: keywords (a dish, ingredients...) and diet chips. */
+export const WebSearchRecipesSchema = z.object({
+  query: z.string().trim().min(2, "Type what you'd like to cook").max(200, "Keep it under 200 characters"),
+  diets: z.array(z.enum(RECIPE_SEARCH_DIETS)).max(RECIPE_SEARCH_DIETS.length).default([]),
+});

@@ -42,6 +42,7 @@ router.get("/", (req, res) => {
       "GET /recipes/:id": "One saved recipe with all its data (needs sign-in)",
       "GET /recipes/:id/image": "The saved recipe's photo (our own copy, so it never expires)",
       "POST /recipes/scan": "Read a recipe from 1-4 photos (multipart 'photos'); nothing is saved",
+      "POST /recipes/web-search": "Find recipe pages on the web { query, diets } (Claude web search); nothing is saved",
       "PUT /recipes/:id/image": "Upload a photo for your own recipe (the image file as the body, 5 MB max)",
       "DELETE /recipes/:id/image": "Remove your own recipe's photo",
       "DELETE /recipes/:id": "Delete a saved recipe (needs sign-in)",

@@ -1,4 +1,4 @@
-import { extractRecipeFromPhotos, toRecipeResponse } from "../services/ai/index.js";
+import { extractRecipeFromPhotos, searchRecipesOnWeb, toRecipeResponse } from "../services/ai/index.js";
 import { getListsForRecipe } from "../services/lists/index.js";
 import {
   createManualRecipe,
@@ -125,4 +125,15 @@ export async function scanRecipeController(req, res) {
       author: null,
     }),
   });
+}
+
+/**
+ * POST /recipes/web-search { query, diets }: recipe pages on the web for some keywords (Claude web search).
+ * 200 { results: [{ title, url, siteName, description, totalMinutes, matches }], cached } or 422 { error }.
+ * Opening one goes through POST /recipe/stream like a pasted link.
+ */
+export async function webSearchRecipesController(req, res) {
+  const result = await searchRecipesOnWeb(req.valid.body);
+  if (!result.found) return res.status(422).json({ error: result.reason });
+  res.json({ results: result.results, cached: result.cached });
 }

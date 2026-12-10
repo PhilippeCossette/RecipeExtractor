@@ -10,6 +10,7 @@ import {
   saveRecipeController,
   scanRecipeController,
   updateRecipeController,
+  webSearchRecipesController,
   uploadRecipeImageController,
 } from "../controllers/recipes.controller.js";
 import { requireAuth } from "../middleware/requireAuth.middleware.js";
@@ -23,6 +24,7 @@ import {
   RecipeIdSchema,
   SaveRecipeSchema,
   UpdateRecipeSchema,
+  WebSearchRecipesSchema,
 } from "../validators/recipe.validator.js";
 
 // Every /recipes route needs a signed-in user (each user only sees their own recipes), except the photo:
@@ -36,6 +38,7 @@ router.post("/", validate({ body: SaveRecipeSchema }), saveRecipeController);
 router.post("/manual", validate({ body: ManualRecipeSchema }), createManualRecipeController);
 // Signed in only (it costs an AI call). trackCost after the upload, like /video.
 router.post("/scan", uploadPhotos, trackCost, scanRecipeController);
+router.post("/web-search", validate({ body: WebSearchRecipesSchema }), trackCost, webSearchRecipesController);
 router.get("/:id", validate({ params: RecipeIdSchema }), getRecipeController);
 router.patch("/:id", validate({ params: RecipeIdSchema, body: UpdateRecipeSchema }), updateRecipeController);
 router.post("/delete", validate({ body: DeleteRecipesSchema }), deleteRecipesController);

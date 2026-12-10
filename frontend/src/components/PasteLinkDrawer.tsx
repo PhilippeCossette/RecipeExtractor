@@ -59,17 +59,30 @@ const SOURCES: Record<
  * "Paste a link" card that slides up from the bottom (shadcn Drawer).
  * Shows the detected link type, then each extraction step, then opens the saved recipe.
  * Closing it (drag down or tap outside) cancels the request.
+ * `startUrl`: start getting this link as soon as it opens (a search result), instead of asking for one.
  */
 export function PasteLinkDrawer({
   open,
   onOpenChange,
+  startUrl,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  startUrl?: string | null;
 }) {
   const extract = useExtractRecipe();
+
+  // Opened from a search result: go straight to getting it
+  const { start } = extract;
+  useEffect(() => {
+    if (open && startUrl) start(startUrl);
+  }, [open, startUrl, start]);
   const contentRef = useRef<HTMLDivElement>(null);
-  const panel = extract.error ? "error" : extract.isPending || extract.isSuccess ? "progress" : "form";
+  const panel = extract.error
+    ? "error"
+    : extract.isPending || extract.isSuccess
+      ? "progress"
+      : "form";
 
   const close = () => {
     if (extract.isPending) extract.cancel();
@@ -92,7 +105,10 @@ export function PasteLinkDrawer({
       // Focus the link box once the sheet has finished sliding up: focusing while it moves makes
       // the phone keyboard pop up mid-animation, which makes the sheet jump
       onAnimationEnd={(isOpen) => {
-        if (isOpen) contentRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+        if (isOpen)
+          contentRef.current
+            ?.querySelector<HTMLInputElement>("input")
+            ?.focus({ preventScroll: true });
       }}
     >
       <DrawerContent className={`${CARD_COLOR} text-ink`}>
@@ -113,10 +129,12 @@ export function PasteLinkDrawer({
             </span>
             <div className="min-w-0 flex-1">
               <DrawerTitle className="font-heading text-xl leading-tight font-semibold text-ink">
-                Paste a link
+                {startUrl ? "Saving the recipe" : "Paste a link"}
               </DrawerTitle>
-              <DrawerDescription className="text-xs font-semibold text-ink/70">
-                TikTok, Instagram, YouTube or any recipe website
+              <DrawerDescription className="truncate text-xs font-semibold text-ink/70">
+                {startUrl
+                  ? hostOf(startUrl)
+                  : "TikTok, Instagram, YouTube or any recipe website"}
               </DrawerDescription>
             </div>
           </div>
@@ -132,7 +150,13 @@ export function PasteLinkDrawer({
                 transition={{ duration: 0.15, ease: "easeOut" }}
               >
                 {extract.error ? (
-                  <ErrorPanel error={extract.error} onRetry={extract.reset} />
+                  <ErrorPanel
+                    error={extract.error}
+                    onRetry={() => {
+                      extract.reset();
+                      if (startUrl) extract.start(startUrl);
+                    }}
+                  />
                 ) : panel === "progress" ? (
                   <ProgressPanel
                     statuses={extract.statuses.map((s) => s.message)}
@@ -149,6 +173,14 @@ export function PasteLinkDrawer({
     </Drawer>
   );
 }
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
 
 const defaultValues: RecipeLinkValues = { url: "" };
 
