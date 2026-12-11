@@ -25,13 +25,17 @@ npm test             # run the test suite
 | `POST /instagram`, `POST /youtube` with `{ "url": "..." }` | Recipe from an Instagram reel or a YouTube Short (see below) |
 | `POST /video` (multipart) with `video`, optional `caption`, `url` | Recipe from any uploaded short video (Reels, Shorts...) |
 | `POST /ingredients/parse` with `{ "lines": ["2 cups milk", ...] }` | Parse ingredient lines only |
+| `POST /recipes/scan` (multipart `photos`, 1-4 images) | Recipe from photos of a cookbook page or card (signed in) |
+| `POST /recipes/web-search` `{ query, diets }` | Recipe pages found on the web by Claude (signed in) |
 | `GET /health` | `{ ok: true }` |
 | `GET /` | Lists every endpoint and which features are on |
 
-From your app:
+Every route that can spend money (`/recipe`, `/extract`, `/tiktok`, `/instagram`, `/youtube`, `/video`, `/recipes/scan`, `/recipes/web-search`) needs a signed-in user and counts toward a daily cap: see [Spending caps](#spending-caps). For local scripts, `AI_ALLOW_SIGNED_OUT=true` lets them run without an account.
+
+From your app (signed in, so the session cookie goes along):
 
 ```js
-const res = await fetch("http://localhost:3000/extract?url=" + encodeURIComponent(recipeUrl));
+const res = await fetch("http://localhost:3000/extract?url=" + encodeURIComponent(recipeUrl), { credentials: "include" });
 const recipe = await res.json();
 if (recipe.found) console.log(recipe.title, recipe.ingredientsParsed);
 else console.log(recipe.reason);
@@ -175,8 +179,16 @@ Users sign up with email + password (Better Auth) and save recipes to a Neon Pos
 | `GET /me` | The signed-in user |
 | `GET /recipes?limit=20&offset=0` | Your saved recipes, newest first (title, image, source) |
 | `POST /recipes` `{ recipe }` | Save a recipe exactly as `/extract`, `/tiktok` or `/video` returned it |
+| `POST /recipes/manual` `{ recipe }` | Save a recipe you wrote yourself |
 | `GET /recipes/:id` | One saved recipe with all its data |
+| `PATCH /recipes/:id` `{ recipe }` | Change some fields (title, description, yield, times, ingredients, steps) |
+| `PUT /recipes/:id/image` (image file as the body, 5 MB max) | Add or replace its photo (the file's bytes are checked, not its name) |
+| `DELETE /recipes/:id/image` | Remove its photo |
+| `GET /recipes/:id/image` | The stored photo (our own copy: TikTok and Instagram links expire) |
 | `DELETE /recipes/:id` | Delete one |
+| `POST /recipes/delete` `{ ids }` | Delete several at once |
+| `POST /recipes/scan` | Read a recipe from 1-4 photos; nothing is saved until `POST /recipes` |
+| `POST /recipes/web-search` `{ query, diets }` | Up to 8 recipe pages found by Claude's web search (cached for an hour); diets: gluten-free, vegan... |
 
 `/me` and `/recipes` need a signed-in user (401 otherwise), and each user only sees their own recipes. The session is a cookie: from a browser, call with `credentials: "include"`. Only origins in `APP_ORIGINS` (default `http://localhost:3001`) may send it. Mobile apps can use Better Auth's client libraries.
 
@@ -200,11 +212,37 @@ curl -b cookies.txt localhost:3000/me
 
 A recipe can be in many lists; `GET /recipes/:id` also returns `lists` (the ones it's in). Deleting a recipe takes it out of every list.
 
-**Ready for sharing later** (nothing is shared today):
-- `recipe_list.visibility` is `private` for now; later e.g. `link` (anyone with the link can view) or `public`.
-- `recipe_list.share_id` is empty for now; later the random id in a share link (replace it to revoke a link).
-- `recipe_list_item.added_by` records who added a recipe, for shared editing.
-- Who can view / edit a list is decided only in `services/lists/listAccess.js` (today: the owner). Sharing means changing that one function (and adding a members table for invites); the routes ask for "view" or "edit" and stay the same. A list someone can't see answers 404, like one that doesn't exist.
+#### Sharing a list
+
+| Route (signed in) | |
+|---|---|
+| `POST /lists/:id/invite` | the list's invite link token, made on first use (owner) |
+| `DELETE /lists/:id/invite` | turn the link off; people who joined stay (owner) |
+| `GET /invites/:token` | what an invite link opens, before joining |
+| `POST /invites/:token/accept` | join the list, as a viewer |
+| `PATCH /lists/:id/members/:userId { role }` | make a member a `viewer` or an `editor` (owner) |
+| `DELETE /lists/:id/members/:userId` | remove a member (owner), or leave a list (your own id) |
+| `POST /lists/:id/seen` | you opened the list: its recipes stop being "new" for you |
+
+Viewers can open the list and its recipes; editors can also add their own recipes. Who can do what is decided in one place, `services/lists/listAccess.js`. A list someone can't see answers 404, like one that doesn't exist. `GET /me/updates` counts what others added since you last looked (the dots on the tabs).
+
+### Shopping cart and household
+
+Each user belongs to a household (made on first use) that shares one cart.
+
+| Route (signed in) | |
+|---|---|
+| `GET /cart` | the cart's recipes and the shopping list made from them |
+| `PUT /cart/recipes/:recipeId` / `DELETE` | put a recipe in the cart / take it out |
+| `DELETE /cart` | empty the cart |
+| `PUT /cart/checks { key, checked }` | tick or untick a shopping-list item |
+| `POST /cart/fridge { name }` / `DELETE /cart/fridge/:key` | "Always in the fridge": left off the shopping list |
+| `PATCH /household { name }` | rename the household (owner) |
+| `POST /household/invite` / `DELETE` | the household's invite link / turn it off |
+| `GET /household-invites/:token`, `POST .../accept` | see and join a household (its cart becomes yours) |
+| `DELETE /household/members/:userId` | remove someone (owner), or leave |
+
+The shopping list adds up the same ingredient across recipes ("2 cloves garlic" + "6 cloves garlic" = 8 cloves). Different names for one thing ("scallions", "green onions") are grouped by a small Claude model (`INGREDIENT_AI_MODEL`), asked once per name and cached in `ingredient_alias`.
 
 ### No duplicates
 
@@ -224,9 +262,27 @@ Each saved recipe has a `source_key`: `tiktok:<video id>`, `instagram:<shortcode
 
 TikTok image links expire after about a day, so a saved TikTok recipe's `image` will stop loading later.
 
+## Spending caps
+
+The paid routes go through `middleware/aiQuota.middleware.js`:
+
+- Signed out: 401 (unless `AI_ALLOW_SIGNED_OUT=true`, for local scripts and tests).
+- Each account can make `AI_DAILY_LIMIT` (30) **paid** requests per 24 hours, counted from the cost log (`api_request` rows with a cost above $0). A website's built-in recipe data is free and never counts.
+- At most `AI_CONCURRENT_LIMIT` (2) at once per account.
+- Admins have no cap. Over the cap: 429 with a message the app shows as-is.
+
+### Try the demo (`POST /demo`)
+
+Signed out, this makes a new account just for the visitor and signs them in (session cookie). It's a real account with an address on `demo.recipe-extractor.invalid`, so `GET /me` returns `isDemo: true`.
+
+- **What it starts with:** a copy of the recipes, photos, lists and cart of the account in `DEMO_TEMPLATE_EMAIL`, or, without one, 4 built-in sample recipes, a list and 2 recipes in the cart.
+- **Its own caps:** `DEMO_AI_DAILY_LIMIT` (3) AI reads per demo, and `DEMO_AI_DAILY_TOTAL` (40) for all demos together.
+- **How many:** `DEMO_PER_HOUR` (20) new demos an hour. With `TRUST_PROXY` set to the number of proxies in front of the API, also `DEMO_PER_IP_PER_HOUR` (3) per visitor.
+- **Cleanup:** demos older than `DEMO_TTL_HOURS` (24) are deleted (with everything in them) whenever a new one is made. `DEMO=off` turns the route off.
+
 ## Cost per request
 
-Every recipe route (`/recipe`, `/extract`, `/tiktok`, `/instagram`, `/youtube`, `/video`) tracks what each request spends on paid APIs (Claude, OpenAI speech-to-text, ScrapeCreators):
+Every paid route (`/recipe`, `/extract`, `/tiktok`, `/instagram`, `/youtube`, `/video`, `/recipes/scan`, `/recipes/web-search`, and adding to the cart) tracks what each request spends on paid APIs (Claude, OpenAI speech-to-text, ScrapeCreators):
 
 - **Console:** one line per request, e.g.
   `[cost] POST /tiktok 200 $0.0371 in 14.2 s (scrapecreators $0.0019 + claude-opus-5-5 1912 in / 1760 out $0.0352)`
@@ -245,13 +301,13 @@ src/
   config/index.js           port, CORS, timeouts, request headers
   config/pricing.js         API prices used for the cost log
   config/env.js             database + auth settings, checked with zod at startup
-  db/                       Drizzle: client.js (Neon), schema/ (auth, recipes, lists, api_request)
+  db/                       Drizzle: client.js (Neon), schema/ (auth, recipes, lists, cart, api_request)
   validators/               zod schemas for request input
   routes/                   URL → controller, one file per path (recipe, extract, tiktok, instagram, youtube,
-                            video, recipes, lists, admin, me, auth...); index.js mounts them
+                            video, recipes, lists, cart, household, invites, demo, admin, me, auth...); index.js mounts them
   controllers/              read the request, call a service, send the response
-  middleware/               cors, notFound (404), errorHandler, uploadVideo (multer), trackCost,
-                            requireAuth, requireAdmin, validate (zod): *.middleware.js
+  middleware/               cors, notFound (404), errorHandler, uploadVideo / uploadPhotos (multer), trackCost,
+                            aiQuota (sign-in + daily caps), requireAuth, requireAdmin, validate (zod): *.middleware.js
   services/
     recipe/                 the recipe extraction logic
       extractRecipe.js          fetch a URL, then extract
@@ -260,7 +316,8 @@ src/
       strategies/               json-ld, microdata, heuristic
       fields/                   one parser per field (times, yield, rating, steps...)
     video/                  recipeFromCaption.js (rules -> AI), recipeFromSources.js (+ transcript)
-    ai/                     Claude: extractRecipeWithAI, prompts, recipeSchema, toRecipeResponse
+    ai/                     Claude: extractRecipeWithAI (captions, transcripts), extractRecipeFromPhotos,
+                            extractRecipeWithWebFetch (blocked sites), searchRecipesOnWeb, prompts, toRecipeResponse
     transcription/          OpenAI speech-to-text + optional ffmpeg conversion
     tiktok/                 TikTok posts
       extractTikTokRecipe.js    link + caption -> recipe
@@ -269,14 +326,18 @@ src/
       caption/                  caption -> recipe (works for Instagram / Shorts captions too)
         parseCaption.js, splitCaptionSections.js, splitIngredientItems.js,
         splitSteps.js, findTitle.js, findTimesAndServings.js, patterns.js ...
-    cost/                   per-request cost tracking: recordCost, priceClaudeUsage, summarizeCost, logCost, saveCostLog
+    cost/                   per-request cost tracking: recordCost, priceClaudeUsage, summarizeCost, logCost, saveCostLog,
+                            countPaidRequests (for the caps)
     admin/                  getCostSummary, listCostLogs (admin pages)
     scrapeCreators/         scrapeCreatorsRequest: shared by TikTok, Instagram, YouTube
     instagram/              extractInstagramRecipe, parseInstagramUrl, provider/ (post, transcript)
     youtube/                extractYouTubeRecipe, parseYouTubeUrl, provider/ (video, captions)
     auth/                   Better Auth setup (auth.js) and getSessionFromRequest
-    recipes/                saved recipes: saveRecipe, listRecipes, getRecipe, deleteRecipe, sourceKey
-    lists/                  recipe lists; listAccess.js decides who can view / edit
+    recipes/                saved recipes: saveRecipe, writeRecipe (manual + edits), listRecipes, getRecipe,
+                            deleteRecipe(s), recipeImage (stored photos), sourceKey
+    cart/                   cart.js (cart, shopping list, fridge), household.js, canonicalNames.js (ingredient grouping)
+    demo/                   demoAccount.js (make, fill and clean up demo accounts), sampleRecipes.js
+    lists/                  recipe lists and sharing; listAccess.js decides who can view / edit
     ingredients/            the ingredient parser
       parseIngredient.js        "2 cups milk" → { quantity, unit, name, notes }
       matchUnit.js, toNumber.js
@@ -327,7 +388,7 @@ npm run extract -- --parse "2-3 cloves garlic, minced" "15 ml (1 c. à soupe) d'
 No recipe: `{ "found": false, "reason": "..." }`.
 
 ## Limits
-- Some sites block automated requests. Allrecipes returns HTTP 402 to this Node version. Pages that load the recipe only with JavaScript also won't work.
+- Some sites block automated requests (401, 403, 429, 503, or a bot-check page). The API then asks Claude to read the page with its web fetch tool, which works for many but not all of them. Pages that load the recipe only with JavaScript may still fail.
 - The API refuses localhost and private network addresses, so a public deployment can't be used to probe your own network.
 - Ingredient parsing is rule-based (English + French). The original line is always kept in `raw`.
 - When testing `POST` with French text from Git Bash, send the body from a UTF-8 file (`--data-binary @body.json`); typed accents can get mangled by the terminal.
